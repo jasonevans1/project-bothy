@@ -29,6 +29,8 @@ yarn-error.log
 !/.claude/architecture.md
 !/.claude/code-standards.md
 !/.claude/testing.md
+!/.claude/agents/
+!/.claude/hooks/
 /.codex
 /.cursor
 /.factory

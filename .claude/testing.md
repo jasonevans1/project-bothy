@@ -38,6 +38,20 @@ ddev exec env DB_CONNECTION=mysql DB_DATABASE=bothy_test vendor/bin/pest
 ## Test File Locations
 - Unit: `tests/Unit/`
 - Feature: `tests/Feature/{Domain}/`
+- Acceptance scenarios: `tests/Acceptance/{Plan}/`, domain helpers in `tests/Acceptance/Support/`
+
+## Acceptance Scenarios
+Written by the `acceptance-spec-writer` agent at plan review, approved by the human, then locked by `acceptance-lock` before implementation (`.claude/hooks/acceptance-specs.php`). Locked files cannot be edited by agents until the plan is `completed`.
+
+```bash
+# Run one plan's scenarios
+vendor/bin/pest tests/Acceptance/{Plan}
+
+# Task-level runs exclude scenarios that are still red by design
+vendor/bin/pest --parallel --exclude-testsuite=Acceptance
+```
+
+The full suite (`vendor/bin/pest --parallel`) includes the scenarios and `tests/Feature/AcceptanceSpecsTest.php`, so a plan cannot commit until its scenarios pass and its locked files are unchanged. Scenarios are in addition to the one-test-per-AC feature tests, not a replacement.
 
 ## Coverage Requirements
 - Every acceptance criterion in a spec has exactly one test whose name starts with its number, e.g. `test('AC7: login link is emailed and expires in 15 minutes')`
