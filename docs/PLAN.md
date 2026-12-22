@@ -1,6 +1,6 @@
 # Scotland 2028 Trip App: Build Plan
 
-**Goal:** One private site where the five of us (Jason, Tamara, Matt, Sarah, Megan) can see the plan, add ideas, rank them, decide what we do together and what we do apart, and keep every booking, deadline and to-do in one place.
+**Goal:** One private site where the five of us (Alex, Priya, Owen, Nina, Lucy) can see the plan, add ideas, rank them, decide what we do together and what we do apart, and keep every booking, deadline and to-do in one place.
 
 **Working name:** *Bothy*. **URL:** `scotland.jasonevans.xyz`
 
@@ -15,7 +15,7 @@ Countdown, dates, members, organizer-editable status blocks ("Golf package: unde
 Anyone can add ideas. Categories: sight, activity, restaurant, tour, golf, day trip, distillery, shopping, other. Each idea has a title, link (with Open Graph import), photo, region, cost per person, duration, whether booking is required, a status (`proposed → shortlisted → planned → booked` / `passed`) and comments. Filters: category, region, status, not voted by me.
 
 ### C. Ranking and deciding
-Each member scores each idea 0–3 (Skip / Happy to go along / Keen / Must do). The app shows a group score, a consensus flag, an interest matrix heatmap, and a suggested mode for each idea (together / split / undecided). Golf is the expected split: Jason and Matt. Moving an idea to planned or passed records who decided and when.
+Each member scores each idea 0–3 (Skip / Happy to go along / Keen / Must do). The app shows a group score, a consensus flag, an interest matrix heatmap, and a suggested mode for each idea (together / split / undecided). Golf is the expected split: Alex and Owen. Moving an idea to planned or passed records who decided and when.
 
 ### D. Itinerary builder *(Phase 2)*
 Days with morning, afternoon and evening slots and a base location. Shortlisted ideas are dragged into slots, and a slot can hold parallel tracks with their own members. Bookings fill in automatically, and the builder warns about empty days and ideas that need booking but aren't booked.

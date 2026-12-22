@@ -30,4 +30,4 @@ Only invited people can get in, and nobody needs a password.
 - Opening an invite or login link (GET) never uses it up. Only the **Continue** button (POST) does, so email scanners that pre-open links can't burn them.
 - The display name is `users.name`.
 - Use `URL::temporarySignedRoute` plus a stored hashed token for single use. No package is needed.
-- Seed Jason as the organizer (see `docs/seed-data.md`).
+- Seed Alex as the organizer (see `docs/seed-data.md`).

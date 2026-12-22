@@ -36,4 +36,4 @@ Each person rates each idea, and the group can see what to do together and what 
 - **AC11.** Extra columns: group score, a consensus badge, and the suggested mode (together / split / undecided).
 - **AC12.** The matrix can be filtered by category, region and status, and sorted by group score.
 - **AC13.** On mobile the member columns stay readable, using initials in the header and a sticky first column.
-- **AC14.** A **"Split ideas"** section lists split ideas, grouped by their interested group (for example "Jason + Matt: 3 ideas"). This is where golf rounds will show up.
+- **AC14.** A **"Split ideas"** section lists split ideas, grouped by their interested group (for example "Alex + Owen: 3 ideas"). This is where golf rounds will show up.
