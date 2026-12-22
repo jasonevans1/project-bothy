@@ -26,6 +26,11 @@ yarn-error.log
 /.amp
 /.claude/*
 !/.claude/settings.json
+!/.claude/architecture.md
+!/.claude/code-standards.md
+!/.claude/testing.md
+!/.claude/agents/
+!/.claude/hooks/
 /.codex
 /.cursor
 /.factory
