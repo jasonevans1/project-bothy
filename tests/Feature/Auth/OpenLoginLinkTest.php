@@ -64,7 +64,9 @@ test('it rejects a link with a changed token or signature', function () {
     [, $url] = userWithLink();
     $path = parse_url($url, PHP_URL_PATH);
 
-    $this->get(str_replace($path, substr($path, 0, -1).'x', $url))->assertForbidden();
+    $changed = substr($path, 0, -1).(str_ends_with($path, 'x') ? 'y' : 'x');
+
+    $this->get(str_replace($path, $changed, $url))->assertForbidden();
     $this->post($url.'x')->assertForbidden();
     $this->assertGuest();
 });
