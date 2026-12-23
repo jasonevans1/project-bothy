@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /*
@@ -156,6 +157,67 @@ expect()->extend('toShowIdeasRanked', function (array $ideas) {
         $card = substr($text, $positions[$i], $end - $positions[$i]);
         expect((bool) preg_match('/Group score '.$ideas[$title].'(?!\d)/', $card))->toBeTrue("Expected \"{$title}\" to show \"Group score {$ideas[$title]}\". Card text: {$card}");
     }
+
+    return $this;
+});
+
+/**
+ * Photos on the page that are stored in our own photos disk.
+ *
+ * @return list<string> paths on the photos disk
+ */
+function ourPhotosOn(Page $page): array
+{
+    $prefix = Storage::disk(config()->string('filesystems.photos'))->url('ideas/');
+    preg_match_all('/<img\b[^>]*\bsrc="([^"]*)"/i', $page->html, $images);
+
+    $ours = array_filter(array_map(fn (string $src): string => html_entity_decode($src, ENT_QUOTES | ENT_HTML5), $images[1]), fn (string $src): bool => str_starts_with($src, $prefix));
+
+    return array_values(array_map(fn (string $src): string => 'ideas/'.substr($src, strlen($prefix)), $ours));
+}
+
+/** An idea page with exactly this title, and this description (or none at all). */
+expect()->extend('toShowIdea', function (string $title, ?string $description) {
+    /** @var Page $page */
+    $page = $this->value;
+    $text = $page->text();
+    phrasePositions($text, $title);
+
+    if ($description === null) {
+        expect(str_contains($text, 'Description'))->toBeFalse("Expected the idea to have no description.\nPage text: {$text}");
+    } else {
+        phrasePositions($text, "Description {$description}");
+    }
+
+    return $this;
+});
+
+/**
+ * The idea page shows one photo, and it is our own copy of the page's photo: an image
+ * stored on our photos disk, with no trace of the original photo's link on the page.
+ */
+expect()->extend('toShowOurOwnCopyOfThePhotoFrom', function (string $photoLink) {
+    /** @var Page $page */
+    $page = $this->value;
+    $disk = Storage::disk(config()->string('filesystems.photos'));
+    $photos = ourPhotosOn($page);
+
+    expect($photos)->toHaveCount(1, 'Expected the idea page to show exactly one photo from our own storage.');
+    expect($disk->exists($photos[0]))->toBeTrue("Expected the photo {$photos[0]} to be stored on our photos disk.");
+    expect((new finfo(FILEINFO_MIME_TYPE))->buffer((string) $disk->get($photos[0])))->toBeIn(['image/png', 'image/jpeg', 'image/webp'], 'Expected the stored photo to be a real image.');
+    expect(str_contains($page->html, $photoLink) || str_contains($page->html, e($photoLink)))->toBeFalse("Expected the page not to load the photo from {$photoLink}.");
+
+    return $this;
+});
+
+/** The idea page shows no photo, and nothing was copied to our photos disk. */
+expect()->extend('toHaveNoPhoto', function () {
+    /** @var Page $page */
+    $page = $this->value;
+
+    expect(ourPhotosOn($page))->toBe([], 'Expected the idea page to show no photo.');
+    expect(preg_match('/<img\b/i', $page->html))->toBe(0, 'Expected no image at all on the idea page.');
+    expect(Storage::disk(config()->string('filesystems.photos'))->allFiles('ideas'))->toBe([], 'Expected nothing copied to our photos disk.');
 
     return $this;
 });

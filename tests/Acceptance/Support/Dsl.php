@@ -20,8 +20,12 @@ use App\Models\StatusBlock;
 use App\Models\Todo;
 use App\Models\Trip;
 use App\Models\User;
+use App\Support\SafeFetch;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Livewire;
 use PHPUnit\Framework\AssertionFailedError;
@@ -293,6 +297,27 @@ final class Traveller
 
         return new Page((string) $html, $this->trip());
     }
+    // --- New in the link-preview plan -------------------------------------------
+
+    /**
+     * Add an idea through the add-idea form by pasting a link: types any title and
+     * description first, pastes the link and leaves the field, picks the category
+     * and saves. Fails if the form shows any error along the way.
+     */
+    public function addsIdeaFromLink(string $link, string $category, string $title = '', string $description = ''): Idea
+    {
+        Livewire::actingAs($this->user())
+            ->test(IdeaForm::class, ['trip' => $this->trip()])
+            ->set('title', $title)
+            ->set('description', $description)
+            ->set('url', $link)
+            ->assertHasNoErrors()
+            ->set('category', Str::snake(Str::lower($category)))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        return $this->trip()->ideas()->where('created_by', $this->member->id)->latest('id')->firstOrFail();
+    }
 }
 
 /** A page as one traveller sees it. */
@@ -312,3 +337,89 @@ class Page
 
 /** The trip home as one traveller sees it. */
 final class TripHome extends Page {}
+
+/*
+ * --- The web, as the app sees it in a scenario (link-preview plan) ---------------
+ *
+ * Scenarios never touch the real network or DNS. These helpers describe pages "out
+ * there"; the app reaches them only through a faked Http client and a SafeFetch bound
+ * with a fake resolver. Implementation notes for task 005:
+ *  - Keep the registry of pages in the container (e.g. an app()->instance() holder), not
+ *    in a static, so it resets with every test.
+ *  - After each change, call Http::fake() with ONE closure that serves the registry
+ *    (unknown URLs: 404), and bind app()->instance(SafeFetch::class, new SafeFetch(
+ *    fn (string $host): array => ...)) resolving public hosts to 93.184.216.34 and
+ *    internal hosts to 10.0.0.5 (IP-literal links need no resolver entry).
+ *  - Pages are text/html with og:title, og:description and og:image meta tags. A photo
+ *    link serves A_TINY_PNG (base64_decode) as image/png (host PHP has no GD).
+ *  - Call Storage::fake(config()->string('filesystems.photos')) once, so copied photos
+ *    land on a fake photos disk.
+ */
+
+/** A 1x1 PNG, for photos served by fake pages. */
+const A_TINY_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+
+/** A page on the public internet with this title, description and photo. */
+function aPublicPage(string $link, string $title, string $description, string $photo): void
+{
+    theWeb()->page($link, $title, $description, $photo, '93.184.216.34');
+}
+
+/**
+ * A page on an internal address (a private-network host, or an IP literal such as the
+ * cloud metadata address). It is served too, so a fetch that is not refused would leak it.
+ */
+function anInternalPage(string $link, string $title, string $description, string $photo): void
+{
+    theWeb()->page($link, $title, $description, $photo, '10.0.0.5');
+}
+
+/** A public link (say, a link shortener) that redirects to another address. */
+function aLinkThatRedirects(string $link, string $to): void
+{
+    theWeb()->serve($link, '93.184.216.34', fn () => Http::response('', 302, ['Location' => $to]));
+}
+
+/** The pages "out there" for this test, set up the first time a scenario asks for one. */
+function theWeb(): FakeWeb
+{
+    if (! app()->bound(FakeWeb::class)) {
+        $web = new FakeWeb;
+        app()->instance(FakeWeb::class, $web);
+        Storage::fake(config()->string('filesystems.photos'));
+        Http::fake(fn (Request $request) => isset($web->responses[$request->url()])
+            ? $web->responses[$request->url()]()
+            : Http::response('', 404));
+        app()->instance(SafeFetch::class, new SafeFetch(
+            fn (string $host): array => isset($web->hosts[$host]) ? [$web->hosts[$host]] : [],
+        ));
+    }
+
+    return app(FakeWeb::class);
+}
+
+final class FakeWeb
+{
+    /** @var array<string, Closure> URL => response factory */
+    public array $responses = [];
+
+    /** @var array<string, string> hostname => the address it resolves to */
+    public array $hosts = [];
+
+    public function serve(string $url, string $ip, Closure $response): void
+    {
+        $this->responses[$url] = $response;
+        $this->hosts[(string) parse_url($url, PHP_URL_HOST)] = $ip;
+    }
+
+    public function page(string $link, string $title, string $description, string $photo, string $ip): void
+    {
+        $html = sprintf(
+            '<meta property="og:title" content="%s"><meta property="og:description" content="%s"><meta property="og:image" content="%s">',
+            e($title), e($description), e($photo),
+        );
+
+        $this->serve($link, $ip, fn () => Http::response($html, 200, ['Content-Type' => 'text/html; charset=utf-8']));
+        $this->serve($photo, $ip, fn () => Http::response((string) base64_decode(A_TINY_PNG), 200, ['Content-Type' => 'image/png']));
+    }
+}
