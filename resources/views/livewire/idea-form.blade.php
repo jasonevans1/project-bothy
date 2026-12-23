@@ -11,7 +11,8 @@
             @endforeach
         </flux:select>
 
-        <flux:input wire:model="url" type="url" :label="__('Link')" maxlength="2048" />
+        <flux:input wire:model.live.blur="url" type="url" :label="__('Link')" maxlength="2048" />
+        <flux:text wire:loading wire:target="url" role="status">{{ __('Looking up the link…') }}</flux:text>
         <flux:textarea wire:model="description" :label="__('Description')" maxlength="2000" />
 
         <flux:input wire:model="region" :label="__('Region')" maxlength="60" list="idea-regions" />
@@ -50,6 +51,11 @@
                 <flux:label class="flex min-h-11 items-center">{{ __('Remove photo') }}</flux:label>
             </flux:field>
         @endif
+        @if ($photoUrl !== '' && ! $photo)
+            <img src="{{ $photoUrl }}" alt="" referrerpolicy="no-referrer" loading="lazy" class="max-h-48 rounded-lg">
+            <flux:button wire:click="dropPreviewPhoto" class="min-h-11">{{ __("Don't use this photo") }}</flux:button>
+        @endif
+        <flux:error name="photoUrl" />
         <flux:input wire:model="photo" type="file" accept=".jpg,.jpeg,.png,.webp" :label="__('Photo')" />
 
         <flux:button type="submit" variant="primary" class="min-h-11" wire:loading.attr="disabled" wire:target="photo">{{ __('Save') }}</flux:button>

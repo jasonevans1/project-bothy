@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Actions\FetchLinkPreview;
 use App\Actions\SaveIdea;
 use App\Enums\IdeaCategory;
 use App\Enums\IdeaDuration;
@@ -9,6 +10,7 @@ use App\Models\Idea;
 use App\Models\Trip;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -17,6 +19,8 @@ use Livewire\WithFileUploads;
 class IdeaForm extends Component
 {
     use WithFileUploads;
+
+    private const PHOTO_URL_RULES = ['nullable', 'url:http,https', 'max:2048'];
 
     #[Locked]
     public Trip $trip;
@@ -48,6 +52,9 @@ class IdeaForm extends Component
 
     public bool $removePhoto = false;
 
+    /** The preview image offered by the pasted link. Comes back from the browser, so SaveIdea treats it as untrusted. */
+    public string $photoUrl = '';
+
     public function mount(): void
     {
         $this->authorizeSave();
@@ -66,6 +73,39 @@ class IdeaForm extends Component
         }
     }
 
+    public function updatedUrl(FetchLinkPreview $preview): void
+    {
+        $this->authorize('create', [Idea::class, $this->trip]);
+
+        // A photo found for the previous link doesn't belong to this one.
+        $this->photoUrl = '';
+
+        // Add form only; a half-typed link is left for save() to complain about, and costs no preview.
+        if ($this->idea !== null || Validator::make(['url' => $this->url], ['url' => 'required|url:http,https'])->fails()) {
+            return;
+        }
+
+        $member = auth()->user()?->memberIn($this->trip->id) ?? abort(403);
+        $found = $preview->handle($member, $this->url);
+
+        $this->title = $this->title ?: ($found['title'] ?? '');
+        $this->description = $this->description ?: ($found['description'] ?? '');
+
+        // A page can name an image our own rules would refuse, which would block the save.
+        $image = $found['image'] ?? '';
+
+        if ($this->photo === null && Validator::make(['photoUrl' => $image], ['photoUrl' => self::PHOTO_URL_RULES])->passes()) {
+            $this->photoUrl = $image;
+        }
+    }
+
+    public function dropPreviewPhoto(): void
+    {
+        $this->authorize('create', [Idea::class, $this->trip]);
+
+        $this->photoUrl = '';
+    }
+
     public function save(SaveIdea $saveIdea): void
     {
         $this->authorizeSave();
@@ -82,6 +122,7 @@ class IdeaForm extends Component
             'bookingRequired' => ['boolean'],
             'bookAheadNote' => ['nullable', 'string', 'max:200'],
             'photo' => ['nullable', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'photoUrl' => self::PHOTO_URL_RULES,
         ]);
 
         // Livewire skips ConvertEmptyStringsToNull, and '' is not a valid duration or region.
@@ -101,7 +142,7 @@ class IdeaForm extends Component
         ];
 
         $by = auth()->user()?->memberIn($this->trip->id) ?? abort(403);
-        $idea = $saveIdea->handle($this->trip, $by, $data, $this->photo, $this->removePhoto, $this->idea);
+        $idea = $saveIdea->handle($this->trip, $by, $data, $this->photo, $this->removePhoto, $this->idea, $this->photoUrl === '' ? null : $this->photoUrl);
 
         $this->redirectRoute('trips.ideas.show', [$this->trip, $idea]);
     }
