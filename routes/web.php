@@ -7,6 +7,7 @@ use App\Http\Controllers\LogoutController;
 use App\Livewire\EditProfile;
 use App\Livewire\ManageMembers;
 use App\Livewire\RequestLoginLink;
+use App\Livewire\TripHome;
 use App\Models\Trip;
 use Illuminate\Support\Facades\Route;
 
@@ -21,8 +22,10 @@ Route::get('/invites/{token}', [InviteController::class, 'show'])->name('invites
 Route::post('/invites/{token}', [InviteController::class, 'store'])->name('invites.accept');
 
 Route::middleware('auth')->prefix('trips/{trip}')->group(function () {
-    Route::get('/', fn (Trip $trip) => view('trips.show', ['trip' => $trip]))
-        ->middleware('can:view,trip')->name('trips.show');
+    Route::get('/', TripHome::class)->middleware('can:view,trip')->name('trips.show');
+    // ponytail: placeholder, spec 03 replaces it with the ideas board
+    Route::get('/ideas', fn (Trip $trip) => view('trips.ideas', ['trip' => $trip]))
+        ->middleware('can:view,trip')->name('trips.ideas');
     Route::get('/members', ManageMembers::class)->middleware('can:update,trip')->name('trips.members');
     Route::get('/profile', EditProfile::class)->middleware('can:view,trip')->name('trips.profile');
 });

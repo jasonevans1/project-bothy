@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ActivityType;
+use App\Enums\IdeaStatus;
 use Database\Factories\ActivityFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -47,5 +48,21 @@ class Activity extends Model
     public function subject(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /** Built only from type, actor and saved meta, so it survives deleted ideas and removed members. */
+    public function summary(): string
+    {
+        $name = $this->member?->user->name ?? 'Someone';
+        $title = $this->meta['title'] ?? '';
+        $to = IdeaStatus::tryFrom($this->meta['to'] ?? '')?->value;
+
+        return match ($this->type) {
+            ActivityType::IdeaAdded => "{$name} added {$title}",
+            ActivityType::IdeaStatusChanged => "{$name} moved {$title} to {$to}",
+            ActivityType::MemberJoined => "{$name} joined the trip",
+            ActivityType::TodoCompleted => "{$name} completed {$title}",
+            ActivityType::DeadlineAdded => "{$name} added the deadline {$title}",
+        };
     }
 }

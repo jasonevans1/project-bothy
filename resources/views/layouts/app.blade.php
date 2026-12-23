@@ -19,6 +19,9 @@
                 <a class="py-3" href="{{ route('trips.members', $trip) }}">Members</a>
             @endif
             <a class="py-3" href="{{ route('trips.profile', $trip) }}">Profile</a>
+            @if (auth()->user()->trips()->count() > 1)
+                <a class="py-3" href="{{ route('home') }}">All trips</a>
+            @endif
         @else
             <a class="py-3" href="{{ route('home') }}">Home</a>
         @endif

@@ -28,6 +28,53 @@ class Trip extends Model
         ];
     }
 
+    public function isUnderway(): bool
+    {
+        if ($this->starts_on === null) {
+            return false;
+        }
+
+        // Compare calendar dates: starts_on is midnight UTC, "now" is not.
+        $today = CarbonImmutable::now($this->timezone)->toDateString();
+
+        return $today >= $this->starts_on->toDateString()
+            && $today <= ($this->ends_on ?? $this->starts_on)->toDateString();
+    }
+
+    public function currentTimezone(): string
+    {
+        return $this->isUnderway() ? $this->timezone : $this->planning_timezone;
+    }
+
+    public function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->currentTimezone())->startOfDay();
+    }
+
+    public function daysToGo(): ?int
+    {
+        $today = CarbonImmutable::parse($this->today()->toDateString());
+
+        return $this->starts_on === null || $today >= $this->starts_on
+            ? null
+            : (int) $today->diffInDays($this->starts_on);
+    }
+
+    public function dateLabel(): string
+    {
+        if ($this->starts_on === null) {
+            return $this->dates_tbd_label ?? 'Dates TBD';
+        }
+
+        if ($this->ends_on === null || $this->ends_on->equalTo($this->starts_on)) {
+            return $this->starts_on->format('j M Y');
+        }
+
+        $startFormat = $this->starts_on->year === $this->ends_on->year ? 'j M' : 'j M Y';
+
+        return $this->starts_on->format($startFormat).' – '.$this->ends_on->format('j M Y');
+    }
+
     /** @return HasMany<Member, $this> */
     public function members(): HasMany
     {
