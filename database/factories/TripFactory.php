@@ -15,6 +15,8 @@ class TripFactory extends Factory
     {
         return [
             'name' => fake()->city().' trip',
+            'timezone' => 'Europe/London',
+            'planning_timezone' => 'America/Chicago',
         ];
     }
 }
