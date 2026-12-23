@@ -5,10 +5,12 @@ use App\Http\Controllers\InviteController;
 use App\Http\Controllers\LoginLinkController;
 use App\Http\Controllers\LogoutController;
 use App\Livewire\EditProfile;
+use App\Livewire\IdeaDetail;
+use App\Livewire\IdeaForm;
+use App\Livewire\IdeasBoard;
 use App\Livewire\ManageMembers;
 use App\Livewire\RequestLoginLink;
 use App\Livewire\TripHome;
-use App\Models\Trip;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->middleware('auth')->name('home');
@@ -23,9 +25,10 @@ Route::post('/invites/{token}', [InviteController::class, 'store'])->name('invit
 
 Route::middleware('auth')->prefix('trips/{trip}')->group(function () {
     Route::get('/', TripHome::class)->middleware('can:view,trip')->name('trips.show');
-    // ponytail: placeholder, spec 03 replaces it with the ideas board
-    Route::get('/ideas', fn (Trip $trip) => view('trips.ideas', ['trip' => $trip]))
-        ->middleware('can:view,trip')->name('trips.ideas');
+    Route::get('/ideas', IdeasBoard::class)->middleware('can:view,trip')->name('trips.ideas');
+    Route::get('/ideas/new', IdeaForm::class)->middleware('can:create,App\Models\Idea,trip')->name('trips.ideas.create');
+    Route::get('/ideas/{idea}', IdeaDetail::class)->middleware('can:view,idea')->scopeBindings()->name('trips.ideas.show');
+    Route::get('/ideas/{idea}/edit', IdeaForm::class)->middleware('can:update,idea')->scopeBindings()->name('trips.ideas.edit');
     Route::get('/members', ManageMembers::class)->middleware('can:update,trip')->name('trips.members');
     Route::get('/profile', EditProfile::class)->middleware('can:view,trip')->name('trips.profile');
 });

@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Actions\AcceptInvite;
-use App\Enums\ActivityType;
+use App\Actions\SaveIdea;
 use App\Enums\BlockStatus;
 use App\Enums\EventType;
 use App\Enums\IdeaStatus;
+use App\Livewire\IdeaDetail;
+use App\Livewire\IdeaForm;
 use App\Livewire\ManageMembers;
 use App\Livewire\StatusBlocks;
 use App\Models\Event;
@@ -117,24 +119,12 @@ final class Traveller
             ->call('removeMember', $other->member->id);
     }
 
-    /**
-     * ponytail: the ideas board arrives in spec 03. Until then this writes the idea and
-     * its feed entry directly, using the activity meta convention from the trip-home plan.
-     * Switch it to the real "suggest an idea" action when spec 03 lands.
-     */
+    /** Adds the idea through SaveIdea; scenarios that test the add-idea form use addsIdea(). */
     public function suggests(string $title, string $status = 'proposed'): Idea
     {
-        $idea = new Idea(['title' => $title, 'category' => 'sight']);
-        $idea->trip_id = $this->trip()->id;
-        $idea->created_by = $this->member->id;
+        $idea = app(SaveIdea::class)->handle($this->trip(), $this->member, ['title' => $title, 'category' => 'sight']);
         $idea->status = IdeaStatus::from($status);
         $idea->save();
-
-        $this->trip()->activities()->create([
-            'member_id' => $this->member->id,
-            'type' => ActivityType::IdeaAdded,
-            'meta' => ['title' => $title],
-        ]);
 
         return $idea;
     }
@@ -213,10 +203,100 @@ final class Traveller
 
         throw new HttpException(403);
     }
+
+    // --- New in the ideas-board plan --------------------------------------------
+
+    /**
+     * Add an idea through the add-idea form, as this traveller.
+     * Category as people say it: Sight, Activity, Restaurant, Tour, Golf, Day trip,
+     * Distillery, Shopping, Other.
+     */
+    public function addsIdea(string $title, string $category): Idea
+    {
+        Livewire::actingAs($this->user())
+            ->test(IdeaForm::class, ['trip' => $this->trip()])
+            ->set('title', $title)
+            ->set('category', Str::snake(Str::lower($category)))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        return $this->trip()->ideas()->where('title', $title)->sole();
+    }
+
+    /** Change an idea's title through the edit form. Throws an HttpException(403) when refused. */
+    public function renames(Idea $idea, string $to): void
+    {
+        $form = Livewire::actingAs($this->user())
+            ->test(IdeaForm::class, ['trip' => $this->trip(), 'idea' => $idea->fresh()]);
+
+        try {
+            $form->assertForbidden();
+        } catch (AssertionFailedError) {
+            $form->set('title', $to)->call('save')->assertHasNoErrors();
+
+            return;
+        }
+
+        throw new HttpException(403);
+    }
+
+    /** Delete an idea from its detail page. Throws an HttpException(403) when refused. */
+    public function deletes(Idea $idea): void
+    {
+        $response = Livewire::actingAs($this->user())
+            ->test(IdeaDetail::class, ['trip' => $this->trip(), 'idea' => $idea])
+            ->call('delete');
+
+        try {
+            $response->assertForbidden();
+        } catch (AssertionFailedError) {
+            return;
+        }
+
+        throw new HttpException(403);
+    }
+
+    /**
+     * Move an idea to a status (proposed, shortlisted, planned, booked, passed) from its
+     * detail page. Throws an HttpException(403) when refused.
+     */
+    public function moves(Idea $idea, string $to): void
+    {
+        $response = Livewire::actingAs($this->user())
+            ->test(IdeaDetail::class, ['trip' => $this->trip(), 'idea' => $idea])
+            ->set('status', $to)
+            ->call('changeStatus');
+
+        try {
+            $response->assertForbidden();
+        } catch (AssertionFailedError) {
+            $response->assertHasNoErrors();
+
+            return;
+        }
+
+        throw new HttpException(403);
+    }
+
+    /** What this traveller sees on the ideas board with its default filters and sort. */
+    public function ideasBoard(): Page
+    {
+        $html = test()->actingAs($this->user())->get(route('trips.ideas', $this->trip()))->assertOk()->getContent();
+
+        return new Page((string) $html, $this->trip());
+    }
+
+    /** What this traveller sees on an idea's detail page. */
+    public function ideaPage(Idea $idea): Page
+    {
+        $html = test()->actingAs($this->user())->get(route('trips.ideas.show', [$this->trip(), $idea]))->assertOk()->getContent();
+
+        return new Page((string) $html, $this->trip());
+    }
 }
 
-/** The trip home as one traveller sees it. */
-final class TripHome
+/** A page as one traveller sees it. */
+class Page
 {
     public function __construct(public string $html, public Trip $trip) {}
 
@@ -229,3 +309,6 @@ final class TripHome
         return trim(preg_replace('/\s+/u', ' ', $text) ?? '');
     }
 }
+
+/** The trip home as one traveller sees it. */
+final class TripHome extends Page {}

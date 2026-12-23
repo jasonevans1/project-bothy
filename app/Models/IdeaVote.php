@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\IdeaVoteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,5 +34,16 @@ class IdeaVote extends Model
     public function member(): BelongsTo
     {
         return $this->belongsTo(Member::class)->withTrashed();
+    }
+
+    /**
+     * member() includes trashed members, so removed ones are filtered here explicitly.
+     *
+     * @param  Builder<IdeaVote>  $query
+     */
+    #[Scope]
+    protected function fromCurrentMembers(Builder $query): void
+    {
+        $query->whereIn('member_id', Member::select('id'));
     }
 }

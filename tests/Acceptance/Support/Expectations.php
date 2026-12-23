@@ -133,3 +133,29 @@ expect()->extend('toBeRefused', function () {
 
     return $this;
 });
+
+/**
+ * The ideas board shows exactly these ideas, in this order, each card showing its title
+ * and then "Group score N". No other idea card ("Group score N") is on the page.
+ *
+ * @param  array<string, int>  $ideas  title => group score, in board order
+ */
+expect()->extend('toShowIdeasRanked', function (array $ideas) {
+    /** @var Page $board */
+    $board = $this->value;
+    $text = $board->text();
+    $titles = array_keys($ideas);
+    expectInOrder($text, ...$titles);
+
+    preg_match_all('/Group score (\d+)/', $text, $shown);
+    expect(array_map('intval', $shown[1]))->toBe(array_values($ideas), "Expected the board's group scores, in order, to be exactly these.\nPage text: {$text}");
+
+    $positions = phrasePositions($text, ...$titles);
+    foreach ($titles as $i => $title) {
+        $end = $positions[$i + 1] ?? strlen($text);
+        $card = substr($text, $positions[$i], $end - $positions[$i]);
+        expect((bool) preg_match('/Group score '.$ideas[$title].'(?!\d)/', $card))->toBeTrue("Expected \"{$title}\" to show \"Group score {$ideas[$title]}\". Card text: {$card}");
+    }
+
+    return $this;
+});
