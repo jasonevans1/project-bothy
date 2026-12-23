@@ -9,4 +9,9 @@ enum IdeaStatus: string
     case Planned = 'planned';
     case Booked = 'booked';
     case Passed = 'passed';
+
+    public function label(): string
+    {
+        return ucfirst(str_replace('_', ' ', $this->value));
+    }
 }

@@ -15,6 +15,7 @@
     <header class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-zinc-200 dark:border-zinc-700 px-4 py-2">
         @if ($trip instanceof \App\Models\Trip)
             <a class="py-3" href="{{ route('trips.show', $trip) }}">Trip home</a>
+            <a class="py-3" href="{{ route('trips.ideas', $trip) }}">Ideas</a>
             @if ($isOrganizer)
                 <a class="py-3" href="{{ route('trips.members', $trip) }}">Members</a>
             @endif

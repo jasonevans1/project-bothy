@@ -19,7 +19,7 @@ class NeedsAttention
     {
         return Idea::where('trip_id', $this->member->trip_id)
             ->where('status', '!=', IdeaStatus::Passed)
-            ->whereDoesntHave('votes', fn ($votes) => $votes->where('member_id', $this->member->id))
+            ->notVotedBy($this->member)
             ->count();
     }
 
