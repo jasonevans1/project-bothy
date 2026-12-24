@@ -8,6 +8,7 @@ use App\Livewire\EditProfile;
 use App\Livewire\IdeaDetail;
 use App\Livewire\IdeaForm;
 use App\Livewire\IdeasBoard;
+use App\Livewire\InterestMatrix;
 use App\Livewire\ManageMembers;
 use App\Livewire\RequestLoginLink;
 use App\Livewire\TripHome;
@@ -29,6 +30,7 @@ Route::middleware('auth')->prefix('trips/{trip}')->group(function () {
     Route::get('/ideas/new', IdeaForm::class)->middleware('can:create,App\Models\Idea,trip')->name('trips.ideas.create');
     Route::get('/ideas/{idea}', IdeaDetail::class)->middleware('can:view,idea')->scopeBindings()->name('trips.ideas.show');
     Route::get('/ideas/{idea}/edit', IdeaForm::class)->middleware('can:update,idea')->scopeBindings()->name('trips.ideas.edit');
+    Route::get('/matrix', InterestMatrix::class)->middleware('can:view,trip')->name('trips.matrix');
     Route::get('/members', ManageMembers::class)->middleware('can:update,trip')->name('trips.members');
     Route::get('/profile', EditProfile::class)->middleware('can:view,trip')->name('trips.profile');
 });

@@ -221,3 +221,123 @@ expect()->extend('toHaveNoPhoto', function () {
 
     return $this;
 });
+
+/*
+ * --- Voting plan ---------------------------------------------------------------------
+ */
+
+/**
+ * The idea page shows its group score ("Group score N" or "Group score: N") and how many
+ * of the trip's current members have voted ("N of M voted"), each exactly once.
+ */
+expect()->extend('toShowGroupScore', function (int $score, int $voted, int $of) {
+    /** @var Page $page */
+    $page = $this->value;
+    $text = $page->text();
+
+    preg_match_all('/Group score:? (\d+)/', $text, $scores);
+    expect(array_map('intval', $scores[1]))->toBe([$score], "Expected the idea page to show \"Group score {$score}\" exactly once.\nPage text: {$text}");
+
+    preg_match_all('/(?<!\d)(\d+) of (\d+) voted/', $text, $votesIn, PREG_SET_ORDER);
+    expect(array_map(fn (array $m): string => "{$m[1]} of {$m[2]}", $votesIn))->toBe(["{$voted} of {$of}"], "Expected the idea page to show \"{$voted} of {$of} voted\" exactly once.\nPage text: {$text}");
+
+    return $this;
+});
+
+/** One member's cell in a matrix row: "Name: vote" (an emoji may sit between them). */
+const MATRIX_CELL = '/(\p{L}+): (?:[^\p{L}\s]+ )?(Must do|Keen|Happy to go along|Skip(?: it)?|[Nn]ot voted)/u';
+
+/** The matrix grid: the page text up to the "Split ideas" section, if there is one. */
+function matrixGrid(Page $matrix): string
+{
+    $text = $matrix->text();
+    $split = strpos($text, 'Split ideas');
+
+    return $split === false ? $text : substr($text, 0, $split);
+}
+
+/**
+ * The interest matrix shows exactly these ideas as rows, in this order. In each row:
+ *  - every current member, in column order, as "Name: vote" (null = not voted), and nobody else;
+ *  - the group score, as the only number in the row;
+ *  - "Consensus" only when the idea has consensus;
+ *  - the suggested mode (together, split or undecided), and no other mode.
+ *
+ * @param  array<string, array{votes: array<string, ?string>, 'group score': int, consensus: bool, mode: string}>  $rows  title => row, in matrix order
+ */
+expect()->extend('toShowMatrix', function (array $rows) {
+    /** @var Page $matrix */
+    $matrix = $this->value;
+    $text = matrixGrid($matrix);
+    $titles = array_keys($rows);
+    expectInOrder($text, ...$titles);
+    $positions = phrasePositions($text, ...$titles);
+
+    $cellCount = preg_match_all(MATRIX_CELL, $text);
+    $expectedCells = array_sum(array_map(fn (array $row): int => count($row['votes']), $rows));
+    expect($cellCount)->toBe($expectedCells, "Expected the matrix to show only these ideas' rows, one cell per current member.\nPage text: {$text}");
+
+    foreach ($titles as $i => $title) {
+        $end = $positions[$i + 1] ?? strlen($text);
+        $row = substr($text, $positions[$i] + strlen($title), $end - $positions[$i] - strlen($title));
+        $expected = $rows[$title];
+
+        preg_match_all(MATRIX_CELL, $row, $cells, PREG_SET_ORDER);
+        $shown = [];
+        foreach ($cells as [, $name, $vote]) {
+            $shown[$name] = match (true) {
+                strtolower($vote) === 'not voted' => null,
+                str_starts_with($vote, 'Skip') => 'Skip',
+                default => $vote,
+            };
+        }
+        expect($shown)->toBe($expected['votes'], "Expected \"{$title}\" to show these members' votes, in column order. Row text: {$row}");
+
+        $rest = (string) preg_replace(MATRIX_CELL, ' ', $row);
+        preg_match_all('/\d+/', $rest, $numbers);
+        expect(array_map('intval', $numbers[0]))->toBe([$expected['group score']], "Expected \"{$title}\" to show the group score {$expected['group score']}. Row text: {$row}");
+
+        expect(str_contains($rest, 'Consensus'))->toBe($expected['consensus'], "Expected \"{$title}\" ".($expected['consensus'] ? 'to' : 'not to')." show Consensus. Row text: {$row}");
+
+        preg_match_all('/\b(together|split|undecided)\b/i', $rest, $modes);
+        expect(array_map('strtolower', $modes[1]))->toBe([$expected['mode']], "Expected \"{$title}\" to suggest {$expected['mode']}. Row text: {$row}");
+    }
+
+    return $this;
+});
+
+/**
+ * The "Split ideas" section shows exactly these groups (in any order), each headed
+ * "Name + Name: N idea(s)" with the names in column order, and listing these ideas.
+ *
+ * @param  array<string, list<string>>  $groups  "Alex + Owen" => idea titles
+ */
+expect()->extend('toShowSplitIdeas', function (array $groups) {
+    /** @var Page $matrix */
+    $matrix = $this->value;
+    $text = $matrix->text();
+    $section = substr($text, phrasePositions($text, 'Split ideas')[0]);
+
+    preg_match_all('/(\p{L}+(?: \+ \p{L}+)+): (\d+) ideas?\b/u', $section, $headings, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);
+    $shown = [];
+    foreach ($headings as $i => $heading) {
+        $start = $heading[0][1] + strlen($heading[0][0]);
+        $end = $headings[$i + 1][0][1] ?? strlen($section);
+        $shown[$heading[1][0]] = ['count' => (int) $heading[2][0], 'ideas' => substr($section, $start, $end - $start)];
+    }
+
+    $expectedLabels = array_keys($groups);
+    $shownLabels = array_keys($shown);
+    sort($expectedLabels);
+    sort($shownLabels);
+    expect($shownLabels)->toBe($expectedLabels, "Expected exactly these split groups.\nSection text: {$section}");
+
+    foreach ($groups as $label => $ideas) {
+        expect($shown[$label]['count'])->toBe(count($ideas), "Expected \"{$label}\" to have ".count($ideas)." idea(s).\nSection text: {$section}");
+        foreach ($ideas as $idea) {
+            expect(substr_count($shown[$label]['ideas'], $idea))->toBe(1, "Expected \"{$idea}\" listed once under \"{$label}\".\nSection text: {$section}");
+        }
+    }
+
+    return $this;
+});

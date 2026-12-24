@@ -11,6 +11,7 @@ use App\Livewire\IdeaDetail;
 use App\Livewire\IdeaForm;
 use App\Livewire\ManageMembers;
 use App\Livewire\StatusBlocks;
+use App\Livewire\VoteButtons;
 use App\Models\Event;
 use App\Models\Idea;
 use App\Models\IdeaVote;
@@ -27,6 +28,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use PHPUnit\Framework\AssertionFailedError;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -74,7 +76,7 @@ function hoursPass(int $hours): void
 
 final class Traveller
 {
-    private const VOTES = ['Skip' => 0, 'Happy to go along' => 1, 'Keen' => 2, 'Must do' => 3];
+    private const VOTES = ['Skip' => 0, 'Skip it' => 0, 'Happy to go along' => 1, 'Keen' => 2, 'Must do' => 3];
 
     public function __construct(public Member $member) {}
 
@@ -317,6 +319,61 @@ final class Traveller
             ->assertHasNoErrors();
 
         return $this->trip()->ideas()->where('created_by', $this->member->id)->latest('id')->firstOrFail();
+    }
+
+    // --- New in the voting plan -------------------------------------------------
+
+    /**
+     * Tap a score (Skip, Happy to go along, Keen, Must do) on an idea, as this traveller,
+     * through the real vote buttons. Tapping your current score again clears your vote.
+     * Throws an HttpException(403) when refused.
+     */
+    public function tapsVote(string $vote, Idea $on): void
+    {
+        $vote = self::VOTES[$vote] ?? throw new InvalidArgumentException("Unknown vote {$vote}");
+        $response = $this->voteButtons($on)->call('vote', $vote);
+
+        try {
+            $response->assertForbidden();
+        } catch (AssertionFailedError) {
+            $response->assertHasNoErrors();
+
+            return;
+        }
+
+        throw new HttpException(403);
+    }
+
+    /** Add a note to this traveller's vote on an idea, through the real vote buttons. */
+    public function addsNote(string $note, Idea $on): void
+    {
+        $this->voteButtons($on, withNote: true)->set('note', $note)->call('saveNote')->assertHasNoErrors();
+    }
+
+    /**
+     * The vote buttons as a page would mount them, with this traveller's current vote.
+     *
+     * @return Testable<VoteButtons>
+     */
+    private function voteButtons(Idea $idea, bool $withNote = false): Testable
+    {
+        $current = $idea->votes()->where('member_id', $this->member->id)->first();
+
+        return Livewire::actingAs($this->user())->test(VoteButtons::class, [
+            'trip' => $this->trip(),
+            'idea' => $idea->fresh(),
+            'score' => $current?->score,
+            'note' => (string) $current?->note,
+            'withNote' => $withNote,
+        ]);
+    }
+
+    /** What this traveller sees on the interest matrix with its default filters and sort. */
+    public function interestMatrix(): Page
+    {
+        $html = test()->actingAs($this->user())->get(route('trips.matrix', $this->trip()))->assertOk()->getContent();
+
+        return new Page((string) $html, $this->trip());
     }
 }
 

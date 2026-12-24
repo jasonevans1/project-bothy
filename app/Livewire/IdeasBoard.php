@@ -8,6 +8,7 @@ use App\Models\Trip;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 
@@ -32,6 +33,13 @@ class IdeasBoard extends Component
     public string $sort = 'score';
 
     public function mount(): void
+    {
+        $this->authorize('view', $this->trip);
+    }
+
+    /** A card's vote buttons changed a vote: re-render for the new score. */
+    #[On('vote-cast')]
+    public function refreshVotes(): void
     {
         $this->authorize('view', $this->trip);
     }
