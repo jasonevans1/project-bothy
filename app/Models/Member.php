@@ -50,6 +50,15 @@ class Member extends Model
         return $this->hasMany(IdeaVote::class);
     }
 
+    /** First letters of the first two words of the user's name. */
+    public function initials(): string
+    {
+        $words = preg_split('/\s+/u', $this->user->name, 3, PREG_SPLIT_NO_EMPTY) ?: [];
+        $letters = array_map(fn (string $word): string => mb_substr($word, 0, 1), array_slice($words, 0, 2));
+
+        return $letters === [] ? '?' : mb_strtoupper(implode('', $letters));
+    }
+
     public function isOrganizer(): bool
     {
         return $this->role === MemberRole::Organizer;

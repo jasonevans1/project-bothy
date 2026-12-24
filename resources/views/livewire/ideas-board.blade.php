@@ -56,7 +56,10 @@
                         <div class="text-sm">{{ $cost }}</div>
                     @endif
                     <div class="text-sm">{{ __('Group score') }} {{ $idea->group_score }}</div>
-                    <div class="text-sm">{{ ($vote = $idea->votes->first()) ? __('Your vote').': '.$vote->score : __('Not voted') }}</div>
+                    @php($score = $idea->votes->first()?->score)
+                    @php($mine = $score === null ? null : \App\Enums\VoteScore::from($score))
+                    <div class="text-sm">{{ $mine ? __('Your vote').': '.$mine->emoji().' '.$mine->label() : __('Not voted') }}</div>
+                    <livewire:vote-buttons :trip="$trip" :idea="$idea->withoutRelations()" :score="$score" :compact="true" :key="'vote-buttons-'.$idea->id" />
                 </div>
             </li>
         @endforeach

@@ -35,7 +35,7 @@ test("AC9: the board shows each idea's photo, title, category icon and label, re
         ->assertSeeHtml('href="'.route('trips.ideas.show', [$this->trip, $skye]).'"')
         ->assertSeeHtml('href="'.route('trips.ideas.create', $this->trip).'"')
         ->assertSeeHtml('data-flux-icon')
-        ->assertSeeInOrder(['Skye trip', 'Day trip', 'Highlands', '£45.50 pp', 'Group score 5', 'Your vote: 2']);
+        ->assertSeeInOrder(['Skye trip', 'Day trip', 'Highlands', '£45.50 pp', 'Group score 5', 'Your vote: 👍 Keen']);
 
     $skye->votes()->where('member_id', $this->member->id)->delete();
 

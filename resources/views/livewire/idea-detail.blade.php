@@ -59,14 +59,26 @@
 
     <section class="space-y-2">
         <flux:heading size="lg">{{ __('Votes') }}</flux:heading>
-        <p>{{ __('Group score: :score', ['score' => $groupScore]) }}</p>
+        <livewire:vote-buttons :trip="$trip" :idea="$idea" :with-note="true" :score="$myVote?->score" :note="$myVote?->note ?? ''" :key="'vote-buttons-'.$idea->id.'-'.$idea->status->value" />
+        <p>{{ __('Group score: :score', ['score' => $score->groupScore()]) }}</p>
+        <p>{{ __(':in of :members voted', ['in' => $score->votesIn(), 'members' => $score->members()]) }}</p>
+        @if ($idea->status !== \App\Enums\IdeaStatus::Passed)
+            @if ($score->hasConsensus())
+                <flux:badge color="green" icon="check">{{ __('Consensus') }}</flux:badge>
+            @endif
+            <p>{{ __('Suggested: :mode', ['mode' => $score->mode()->label()]) }}</p>
+            @if ($score->mode() === \App\Enums\SuggestedMode::Split)
+                <p class="break-words">{{ __('Interested: :names', ['names' => $interestedNames]) }}</p>
+            @endif
+        @endif
         <ul class="space-y-2">
             @foreach ($votes as $vote)
                 <li wire:key="vote-{{ $vote->id }}">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="size-3 rounded-full {{ $vote->member?->color->dotClass() }}" aria-hidden="true"></span>
                         <span class="font-medium">{{ $vote->member?->user->name }}</span>
-                        <span>{{ $voteLabels[$vote->score] }} ({{ $vote->score }})</span>
+                        @php($choice = \App\Enums\VoteScore::from($vote->score))
+                        <span><span aria-hidden="true">{{ $choice->emoji() }}</span> {{ $choice->label() }} ({{ $vote->score }})</span>
                     </div>
                     @if ($vote->note)
                         <p class="text-sm break-words">{{ $vote->note }}</p>

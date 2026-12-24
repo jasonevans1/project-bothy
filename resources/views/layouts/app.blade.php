@@ -16,6 +16,7 @@
         @if ($trip instanceof \App\Models\Trip)
             <a class="py-3" href="{{ route('trips.show', $trip) }}">Trip home</a>
             <a class="py-3" href="{{ route('trips.ideas', $trip) }}">Ideas</a>
+            <a class="py-3" href="{{ route('trips.matrix', $trip) }}">Matrix</a>
             @if ($isOrganizer)
                 <a class="py-3" href="{{ route('trips.members', $trip) }}">Members</a>
             @endif
