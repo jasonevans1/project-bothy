@@ -36,7 +36,7 @@
             @foreach ($todos as $todo)
                 <li wire:key="todo-{{ $todo->id }}" class="break-words">
                     {{ $todo->title }} · {{ $todo->due_on->format('j M') }}
-                    @if ($todo->due_on->lt($today))
+                    @if ($todo->due_on->toDateString() < $today->toDateString())
                         <flux:badge color="red">{{ __('overdue') }}</flux:badge>
                     @endif
                 </li>
@@ -45,6 +45,10 @@
                 <li wire:key="event-{{ $event->id }}" class="break-words">{{ $event->title }} · {{ $event->date->format('j M') }}</li>
             @endforeach
         </ul>
+        <div class="flex flex-wrap gap-x-4">
+            <a class="inline-block min-h-11 py-2 underline" href="{{ route('trips.todos', $trip) }}">{{ __('All to-dos') }}</a>
+            <a class="inline-block min-h-11 py-2 underline" href="{{ route('trips.dates', $trip) }}">{{ __('All dates') }}</a>
+        </div>
     </section>
 
     <section class="space-y-2">

@@ -31,6 +31,13 @@ class Event extends Model
         ];
     }
 
+    public function timeLabel(): ?string
+    {
+        return $this->starts_at
+            ?->setTimezone($this->trip->eventTimezone($this->date, $this->type))
+            ?->format('g:i A T');
+    }
+
     /** @return BelongsTo<Trip, $this> */
     public function trip(): BelongsTo
     {

@@ -34,7 +34,7 @@
     @endif
 
     @if ($idea->decider && $idea->decided_at)
-        <p>{{ __('Decided by :name', ['name' => $idea->decider->user->name]) }}, {{ $idea->decided_at->setTimezone($trip->currentTimezone())->format('j M Y, H:i') }}</p>
+        <p>{{ __('Decided by :name', ['name' => $idea->decider->user->name]) }}, {{ $idea->decided_at->setTimezone($trip->currentTimezone())->format('j M Y, g:i A T') }}</p>
     @endif
 
     <div class="flex flex-wrap gap-2">
@@ -86,6 +86,31 @@
                 </li>
             @endforeach
         </ul>
+    </section>
+
+    <section class="space-y-2">
+        <flux:heading size="lg">{{ __('To-dos') }}</flux:heading>
+        <ul class="space-y-2">
+            @foreach ($todos as $todo)
+                <li wire:key="todo-{{ $todo->id }}">
+                    @can('update', $todo)
+                        <a href="{{ route('trips.todos.edit', [$trip, $todo]) }}" class="flex min-h-11 items-center break-words underline">{{ $todo->title }}</a>
+                    @else
+                        <p class="break-words">{{ $todo->title }}</p>
+                    @endcan
+                    <p class="flex flex-wrap gap-x-3 text-sm">
+                        <span>{{ $todo->assignee?->user->name ?? __('Unassigned') }}</span>
+                        @if ($todo->due_on)
+                            <span>{{ __('Due :date', ['date' => $todo->due_on->format('j M Y')]) }}</span>
+                        @endif
+                        @if ($todo->done_at)
+                            <span>{{ __('Done') }}</span>
+                        @endif
+                    </p>
+                </li>
+            @endforeach
+        </ul>
+        <flux:button :href="route('trips.todos.create', [$trip, 'idea' => $idea->id])" class="min-h-11">{{ __('Add to-do') }}</flux:button>
     </section>
 
     <livewire:idea-comments :trip="$trip" :idea="$idea" />
