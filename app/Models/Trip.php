@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Enums\EventType;
 use Carbon\CarbonImmutable;
 use Database\Factories\TripFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 /**
  * @property CarbonImmutable|null $starts_on
@@ -30,15 +32,15 @@ class Trip extends Model
 
     public function isUnderway(): bool
     {
-        if ($this->starts_on === null) {
-            return false;
-        }
+        return $this->isDuringTrip(CarbonImmutable::now($this->timezone)->toDateString());
+    }
 
-        // Compare calendar dates: starts_on is midnight UTC, "now" is not.
-        $today = CarbonImmutable::now($this->timezone)->toDateString();
-
-        return $today >= $this->starts_on->toDateString()
-            && $today <= ($this->ends_on ?? $this->starts_on)->toDateString();
+    // Compare calendar dates: starts_on is midnight UTC, "now" is not.
+    private function isDuringTrip(string $date): bool
+    {
+        return $this->starts_on !== null
+            && $date >= $this->starts_on->toDateString()
+            && $date <= ($this->ends_on ?? $this->starts_on)->toDateString();
     }
 
     public function currentTimezone(): string
@@ -49,6 +51,42 @@ class Trip extends Model
     public function today(): CarbonImmutable
     {
         return CarbonImmutable::now($this->currentTimezone())->startOfDay();
+    }
+
+    public function eventTimezone(CarbonImmutable|string $date, EventType $type): string
+    {
+        $date = $date instanceof CarbonImmutable ? $date->toDateString() : $date;
+
+        return $type === EventType::Trip || $this->isDuringTrip($date) ? $this->timezone : $this->planning_timezone;
+    }
+
+    public function startsAtFor(string $date, string $time, EventType $type): CarbonImmutable
+    {
+        // Eloquent saves the wall-clock time as is, so convert to UTC here.
+        return CarbonImmutable::parse("$date $time", $this->eventTimezone($date, $type))->utc();
+    }
+
+    public function localDateFor(CarbonImmutable $startsAt, EventType $type): string
+    {
+        $tripDay = $startsAt->setTimezone($this->timezone)->toDateString();
+
+        return $this->eventTimezone($tripDay, $type) === $this->timezone
+            ? $tripDay
+            : $startsAt->setTimezone($this->planning_timezone)->toDateString();
+    }
+
+    public function relativeDay(CarbonImmutable|string $date): string
+    {
+        $date = $date instanceof CarbonImmutable ? $date->toDateString() : $date;
+        $days = (int) CarbonImmutable::parse($this->today()->toDateString())->diffInDays($date);
+
+        if ($days === 0) {
+            return 'today';
+        }
+
+        $count = abs($days).' '.Str::plural('day', abs($days));
+
+        return $days > 0 ? "in $count" : "$count ago";
     }
 
     public function daysToGo(): ?int

@@ -9,4 +9,9 @@ enum EventType: string
     case Window = 'window';
     case Meeting = 'meeting';
     case Personal = 'personal';
+
+    public function label(): string
+    {
+        return ucfirst($this->value);
+    }
 }

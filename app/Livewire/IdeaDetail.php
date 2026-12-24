@@ -72,6 +72,8 @@ class IdeaDetail extends Component
             'myVote' => $votes->firstWhere('member_id', $myId),
             'statuses' => IdeaStatus::cases(),
             'votes' => $votes,
+            'todos' => $this->trip->todos()->where('idea_id', $this->idea->id)->with('assignee.user')
+                ->orderByRaw('done_at is not null')->orderByRaw('due_on is null')->orderBy('due_on')->orderBy('id')->get(),
             'score' => $score,
             'interestedNames' => $votes->whereIn('member_id', $score->interested())->sortBy('member_id')
                 ->map(fn (IdeaVote $vote): ?string => $vote->member?->user->name)->implode(', '),

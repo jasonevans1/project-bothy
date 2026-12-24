@@ -17,8 +17,11 @@
             <a class="py-3" href="{{ route('trips.show', $trip) }}">Trip home</a>
             <a class="py-3" href="{{ route('trips.ideas', $trip) }}">Ideas</a>
             <a class="py-3" href="{{ route('trips.matrix', $trip) }}">Matrix</a>
+            <a class="py-3" href="{{ route('trips.todos', $trip) }}">To-dos</a>
+            <a class="py-3" href="{{ route('trips.dates', $trip) }}">Dates</a>
             @if ($isOrganizer)
                 <a class="py-3" href="{{ route('trips.members', $trip) }}">Members</a>
+                <a class="py-3" href="{{ route('trips.settings', $trip) }}">Settings</a>
             @endif
             <a class="py-3" href="{{ route('trips.profile', $trip) }}">Profile</a>
             @if (auth()->user()->trips()->count() > 1)

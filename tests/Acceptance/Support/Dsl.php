@@ -7,10 +7,14 @@ use App\Actions\SaveIdea;
 use App\Enums\BlockStatus;
 use App\Enums\EventType;
 use App\Enums\IdeaStatus;
+use App\Livewire\EventForm;
 use App\Livewire\IdeaDetail;
 use App\Livewire\IdeaForm;
 use App\Livewire\ManageMembers;
 use App\Livewire\StatusBlocks;
+use App\Livewire\TodoForm;
+use App\Livewire\TodoList;
+use App\Livewire\TripSettings;
 use App\Livewire\VoteButtons;
 use App\Models\Event;
 use App\Models\Idea;
@@ -145,8 +149,8 @@ final class Traveller
         ]);
     }
 
-    /** A to-do assigned to this traveller. */
-    public function hasToDo(string $title, string $due, bool $done = false): void
+    /** A to-do assigned to this traveller (no due date when $due is null). */
+    public function hasToDo(string $title, ?string $due = null, bool $done = false): void
     {
         $todo = new Todo(['title' => $title, 'assignee_id' => $this->member->id, 'due_on' => $due]);
         $todo->trip_id = $this->trip()->id;
@@ -374,6 +378,110 @@ final class Traveller
         $html = test()->actingAs($this->user())->get(route('trips.matrix', $this->trip()))->assertOk()->getContent();
 
         return new Page((string) $html, $this->trip());
+    }
+
+    // --- New in the todos-and-dates plan ------------------------------------------
+
+    /**
+     * Add a to-do through the add-to-do form, as this traveller: title, optional assignee
+     * (unassigned when null), optional due date (Y-m-d) and optional idea it is for.
+     * Fails if the form shows any error.
+     */
+    public function addsToDo(string $title, ?Traveller $assignedTo = null, ?string $due = null, ?Idea $for = null): void
+    {
+        Livewire::actingAs($this->user())
+            ->test(TodoForm::class, ['trip' => $this->trip()])
+            ->set('title', $title)
+            ->set('assigneeId', (string) $assignedTo?->member->id)
+            ->set('dueOn', (string) $due)
+            ->set('ideaId', (string) $for?->id)
+            ->call('save')
+            ->assertHasNoErrors();
+    }
+
+    /** What this traveller sees on the to-do list with a filter as people say it: Mine, All open, Done. */
+    public function toDos(string $filter): Page
+    {
+        $filters = ['Mine' => 'mine', 'All open' => 'open', 'Done' => 'done'];
+        $url = route('trips.todos', ['trip' => $this->trip(), 'filter' => $filters[$filter] ?? throw new InvalidArgumentException("Unknown filter {$filter}")]);
+        $html = test()->actingAs($this->user())->get($url)->assertOk()->getContent();
+
+        return new Page((string) $html, $this->trip());
+    }
+
+    /** Tick a to-do as done on the to-do list, as this traveller. */
+    public function marksDone(string $toDoTitle): void
+    {
+        $this->togglesToDo($toDoTitle, true);
+    }
+
+    /** Untick a done to-do on the to-do list, as this traveller. */
+    public function marksNotDone(string $toDoTitle): void
+    {
+        $this->togglesToDo($toDoTitle, false);
+    }
+
+    private function togglesToDo(string $title, bool $done): void
+    {
+        Livewire::actingAs($this->user())
+            ->test(TodoList::class, ['trip' => $this->trip()])
+            ->call('toggle', $this->trip()->todos()->where('title', $title)->sole()->id, $done)
+            ->assertOk()
+            ->assertHasNoErrors();
+    }
+
+    /**
+     * Add a date through the add-date form, as this traveller: kind (trip, deadline, window,
+     * meeting, personal), title, day (Y-m-d) and an optional time of day (H:i) in the
+     * event's timezone. Fails if the form shows any error or refuses.
+     */
+    public function addsDate(string $kind, string $title, string $on, ?string $at = null): void
+    {
+        Livewire::actingAs($this->user())
+            ->test(EventForm::class, ['trip' => $this->trip()])
+            ->set('type', $kind)
+            ->set('title', $title)
+            ->set('date', $on)
+            ->set('time', $at ?? '')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect(route('trips.dates', $this->trip()));
+    }
+
+    /** What this traveller sees on the Dates page. */
+    public function datesPage(): Page
+    {
+        $html = test()->actingAs($this->user())->get(route('trips.dates', $this->trip()))->assertOk()->getContent();
+
+        return new Page((string) $html, $this->trip());
+    }
+
+    /** Set the trip's start and end dates (Y-m-d) on the trip settings page and save. */
+    public function setsTripDatesInSettings(string $startsOn, string $endsOn): void
+    {
+        $this->savesSettings(['starts_on' => $startsOn, 'ends_on' => $endsOn]);
+    }
+
+    /** Clear the trip's start and end dates on the trip settings page and save. */
+    public function clearsTripDatesInSettings(): void
+    {
+        $this->savesSettings(['starts_on' => '', 'ends_on' => '']);
+    }
+
+    /** Change the planning and trip timezones on the trip settings page and save. */
+    public function setsTimezonesInSettings(string $planning, string $trip): void
+    {
+        $this->savesSettings(['planning_timezone' => $planning, 'timezone' => $trip]);
+    }
+
+    /** @param  array<string, string>  $values  TripSettings fields to change before saving */
+    private function savesSettings(array $values): void
+    {
+        Livewire::actingAs($this->user())
+            ->test(TripSettings::class, ['trip' => $this->trip()->fresh()])
+            ->set($values)
+            ->call('save')
+            ->assertHasNoErrors();
     }
 }
 

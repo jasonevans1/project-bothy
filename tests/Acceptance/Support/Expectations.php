@@ -341,3 +341,99 @@ expect()->extend('toShowSplitIdeas', function (array $groups) {
 
     return $this;
 });
+
+/*
+ * --- Todos-and-dates plan ------------------------------------------------------------
+ */
+
+/**
+ * The to-do list shows these to-dos, each exactly once, in this order. A to-do's row (from
+ * its title to the next listed title) says "Overdue" (any case) only when it is overdue.
+ *
+ * @param  array<string, bool>  $todos  title => overdue, in list order
+ */
+expect()->extend('toShowToDos', function (array $todos) {
+    /** @var Page $list */
+    $list = $this->value;
+    $text = $list->text();
+    $titles = array_keys($todos);
+    expectInOrder($text, ...$titles);
+
+    $positions = phrasePositions($text, ...$titles);
+    foreach ($titles as $i => $title) {
+        $end = $positions[$i + 1] ?? strlen($text);
+        $row = substr($text, $positions[$i], $end - $positions[$i]);
+        expect(stripos($row, 'overdue') !== false)->toBe($todos[$title], "Expected \"{$title}\" ".($todos[$title] ? 'to' : 'not to')." be marked Overdue. Row text: {$row}");
+    }
+
+    return $this;
+});
+
+/** Relative days on the Dates page: "today", "in N day(s)", "N day(s) ago". */
+const RELATIVE_DAY = '/(?<![\w-])(today|in \d+ days?|\d+ days? ago)(?![\w-])/';
+
+/** Times of day with their timezone abbreviation, e.g. "7:00 PM CDT". */
+const TIME_OF_DAY = '/(?<!\d)\d{1,2}:\d{2} [AP]M [A-Z]{2,5}\b/';
+
+/**
+ * The Dates page shows the upcoming events grouped under month headings ("July 2028"),
+ * in this order, followed by the past events, in this order, inside a collapsed (closed)
+ * section. Upcoming events are not in that section. Each event's row (from its title to
+ * the next listed heading or title) contains every phrase given for it, shows exactly one
+ * relative day and exactly the times of day given for it (none for all-day events).
+ *
+ * @param  array<string, array<string, list<string>>>  $upcoming  month => [title => phrases], in page order
+ * @param  array<string, list<string>>  $past  title => phrases, in page order
+ */
+expect()->extend('toShowDates', function (array $upcoming, array $past = []) {
+    /** @var Page $page */
+    $page = $this->value;
+    $text = $page->text();
+
+    $rows = [];
+    $order = [];
+    foreach ($upcoming as $month => $events) {
+        $order[] = $month;
+        foreach ($events as $title => $phrases) {
+            $order[] = $title;
+            $rows[$title] = $phrases;
+        }
+    }
+    foreach ($past as $title => $phrases) {
+        $order[] = $title;
+        $rows[$title] = $phrases;
+    }
+    expectInOrder($text, ...$order);
+
+    $positions = array_combine($order, phrasePositions($text, ...$order));
+    foreach ($rows as $title => $phrases) {
+        $i = array_search($title, $order, true);
+        $end = $positions[$order[$i + 1] ?? ''] ?? strlen($text);
+        $row = substr($text, $positions[$title], $end - $positions[$title]);
+
+        foreach ($phrases as $phrase) {
+            expect(str_contains($row, $phrase))->toBeTrue("Expected \"{$title}\" to show \"{$phrase}\". Row text: {$row}");
+        }
+
+        preg_match_all(RELATIVE_DAY, $row, $relative);
+        expect(count($relative[1]))->toBe(1, "Expected \"{$title}\" to show exactly one of today / in N days / N days ago. Row text: {$row}");
+        expect($phrases)->toContain($relative[1][0]);
+
+        preg_match_all(TIME_OF_DAY, $row, $times);
+        expect($times[0])->toBe(array_values(array_filter($phrases, fn (string $p): bool => (bool) preg_match(TIME_OF_DAY, $p))), "Expected \"{$title}\" to show exactly these times of day. Row text: {$row}");
+    }
+
+    preg_match_all('#<details\b([^>]*)>(.*?)</details>#si', $page->html, $sections, PREG_SET_ORDER);
+    $collapsed = implode(' ', array_map(
+        fn (array $s): string => (new Page($s[2], $page->trip))->text(),
+        array_filter($sections, fn (array $s): bool => ! preg_match('/\bopen\b/i', $s[1])),
+    ));
+    foreach (array_keys($past) as $title) {
+        expect(str_contains($collapsed, $title))->toBeTrue("Expected the past event \"{$title}\" in a collapsed section.\nCollapsed text: {$collapsed}");
+    }
+    foreach (array_keys(array_merge(...array_values($upcoming))) as $title) {
+        expect(str_contains($collapsed, $title))->toBeFalse("Expected the upcoming event \"{$title}\" not to be in a collapsed section.");
+    }
+
+    return $this;
+});
