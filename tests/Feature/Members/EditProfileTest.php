@@ -65,3 +65,10 @@ it('returns 403 when saving after being removed from the trip', function () {
 
     $component->call('save')->assertForbidden();
 });
+
+it('offers a light, dark and system appearance switch stored in the browser', function () {
+    $this->actingAs($this->user)->get(route('trips.profile', $this->trip))
+        ->assertOk()
+        ->assertSee('x-model="$flux.appearance"', false)
+        ->assertSeeInOrder(['Appearance', 'Light', 'Dark', 'System']);
+});
