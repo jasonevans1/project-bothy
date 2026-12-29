@@ -20,7 +20,7 @@ class FetchLinkPreview
             return null;
         }
 
-        RateLimiter::hit($key, 60);
+        RateLimiter::increment($key, 60);
 
         $page = $this->safeFetch->get($url, 1024 * 1024);
 
