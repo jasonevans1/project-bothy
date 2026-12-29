@@ -36,7 +36,7 @@ class RequestLoginLink extends Component
         }
 
         foreach (array_keys($keys) as $key) {
-            RateLimiter::hit($key, 15 * 60);
+            RateLimiter::increment($key, 15 * 60);
         }
 
         defer(fn () => app(SendLoginLink::class)->handle($email));
