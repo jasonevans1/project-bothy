@@ -9,7 +9,7 @@ Opening the app shows where the trip stands at a glance.
 - **AC3.** The home lists members with their name, color dot and role.
 - **AC4.** The home shows **status blocks**: short organizer-editable cards with a title, a status (`not started`, `in progress`, `under review`, `done`) and a one-line note. Examples: "Golf package: under review", "Flights: not started".
 - **AC5.** Only organizers can add, edit, reorder or delete status blocks.
-- **AC6.** The home shows a **"Needs your attention"** panel for the logged-in member, with:
+- **AC6.** The top of the home shows a **"Needs your attention"** button for the logged-in member, with a count of everything listed below. Tapping it opens a panel with:
   - the number of ideas they haven't voted on yet (not counting `passed`), linking to the ideas board filtered to "not voted by me"
   - open to-dos assigned to them that are overdue or due in the next 14 days
   - trip `deadline` and `window` events in the next 30 days
