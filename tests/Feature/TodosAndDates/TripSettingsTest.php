@@ -91,17 +91,17 @@ it('rejects an end date before the start date', function () {
         ->and($this->trip->events()->count())->toBe(0);
 });
 
-it('saves the trip name and the dates TBD label', function () {
+it('saves the trip name, description and the dates TBD label', function () {
     ($this->settingsPage)($this->organizer)->set('name', '')->call('save')->assertHasErrors('name');
 
-    ($this->settingsPage)($this->organizer)->set('name', 'Scotland 2028')->set('dates_tbd_label', 'Summer 2028')->call('save')
+    ($this->settingsPage)($this->organizer)->set('name', 'Scotland 2028')->set('description', 'Golf and castles')->set('dates_tbd_label', 'Summer 2028')->call('save')
         ->assertHasNoErrors();
 
-    expect($this->trip->fresh()->only('name', 'dates_tbd_label'))->toBe(['name' => 'Scotland 2028', 'dates_tbd_label' => 'Summer 2028']);
+    expect($this->trip->fresh()->only('name', 'description', 'dates_tbd_label'))->toBe(['name' => 'Scotland 2028', 'description' => 'Golf and castles', 'dates_tbd_label' => 'Summer 2028']);
 
     $this->actingAs($this->organizer->user)->get(route('trips.settings', $this->trip))
         ->assertOk()
-        ->assertSeeInOrder(['Trip name', 'Start date', 'End date', 'Dates TBD label', 'Trip timezone', 'Planning timezone', 'Save'])
+        ->assertSeeInOrder(['Trip name', 'Description', 'Start date', 'End date', 'Dates TBD label', 'Trip timezone', 'Planning timezone', 'Save'])
         ->assertSee('value="Pacific/Auckland"', false);
 });
 

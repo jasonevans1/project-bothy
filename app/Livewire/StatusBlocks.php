@@ -20,7 +20,7 @@ class StatusBlocks extends Component
 
     public ?int $editingId = null;
 
-    public bool $adding = false;
+    public bool $showForm = false;
 
     public string $title = '';
 
@@ -33,11 +33,21 @@ class StatusBlocks extends Component
         $this->authorize('view', $this->trip);
     }
 
+    public function add(): void
+    {
+        $this->authorize('create', [StatusBlock::class, $this->trip]);
+
+        $this->cancel();
+        $this->showForm = true;
+    }
+
     public function edit(int $id): void
     {
         $block = $this->block($id);
         $this->authorize('update', $block);
 
+        $this->resetValidation();
+        $this->showForm = true;
         $this->editingId = $block->id;
         $this->title = $block->title;
         $this->status = $block->status->value;
@@ -67,7 +77,7 @@ class StatusBlocks extends Component
 
     public function cancel(): void
     {
-        $this->reset('adding', 'editingId', 'title', 'status', 'note');
+        $this->reset('showForm', 'editingId', 'title', 'status', 'note');
         $this->resetValidation();
     }
 

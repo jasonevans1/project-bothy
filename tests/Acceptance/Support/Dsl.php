@@ -214,6 +214,37 @@ final class Traveller
         throw new HttpException(403);
     }
 
+    /**
+     * Change a status block's status through its form on the trip home, as this traveller.
+     * Status as people say it ("in progress"). Throws an HttpException(403) when refused.
+     */
+    public function updatesStatus(string $blockTitle, string $to): void
+    {
+        $block = $this->trip()->statusBlocks()->where('title', $blockTitle)->firstOrFail();
+
+        $form = Livewire::actingAs($this->user())
+            ->test(StatusBlocks::class, ['trip' => $this->trip()])
+            ->call('edit', $block->id);
+
+        try {
+            $form->assertForbidden();
+        } catch (AssertionFailedError) {
+            $form->set('status', str_replace(' ', '_', $to))->call('save')->assertHasNoErrors();
+
+            return;
+        }
+
+        throw new HttpException(403);
+    }
+
+    /** Where this traveller lands when they open the app: the path of the trip home. */
+    public function homeAddress(): string
+    {
+        $landing = test()->actingAs($this->user())->get(route('home'))->assertRedirect()->headers->get('Location');
+
+        return (string) parse_url((string) $landing, PHP_URL_PATH);
+    }
+
     // --- New in the ideas-board plan --------------------------------------------
 
     /**
@@ -466,6 +497,18 @@ final class Traveller
     public function clearsTripDatesInSettings(): void
     {
         $this->savesSettings(['starts_on' => '', 'ends_on' => '']);
+    }
+
+    /** Write the trip description on the trip settings page and save. */
+    public function describesTheTrip(string $description): void
+    {
+        $this->savesSettings(['description' => $description]);
+    }
+
+    /** Change the trip name on the trip settings page and save. */
+    public function renamesTheTrip(string $name): void
+    {
+        $this->savesSettings(['name' => $name]);
     }
 
     /** Change the planning and trip timezones on the trip settings page and save. */

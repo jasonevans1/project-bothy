@@ -13,7 +13,7 @@ class SaveTripSettings
     /**
      * The caller validates and authorizes. $actor is recorded as the creator of new system events.
      *
-     * @param  array{name: string, starts_on: ?string, ends_on: ?string, dates_tbd_label: ?string, timezone: string, planning_timezone: string}  $data
+     * @param  array{name: string, description: ?string, starts_on: ?string, ends_on: ?string, dates_tbd_label: ?string, timezone: string, planning_timezone: string}  $data
      */
     public function handle(Trip $trip, Member $actor, array $data): void
     {

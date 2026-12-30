@@ -115,6 +115,41 @@ expect()->extend('toShowActivityFeed', function (array $entries) {
     return $this;
 });
 
+/** The page's main heading is exactly this. */
+expect()->extend('toShowHeading', function (string $heading) {
+    /** @var TripHome $home */
+    $home = $this->value;
+    preg_match_all('#<h1\b[^>]*>(.*?)</h1>#si', $home->html, $headings);
+
+    expect(array_map(fn (string $h): string => (new Page($h, $home->trip))->text(), $headings[1]))->toBe([$heading]);
+
+    return $this;
+});
+
+/**
+ * The home itself shows only "Members N"; the names and roles, exactly these and in this
+ * order, are in the panel (dialog) it opens. For trips with no activity naming members.
+ *
+ * @param  array<string, string>  $members  name => role
+ */
+expect()->extend('toKeepMembersInAPanel', function (array $members) {
+    /** @var TripHome $home */
+    $home = $this->value;
+    preg_match('#<dialog\b[^>]*data-modal="members"[^>]*>(.*?)</dialog>#si', $home->html, $panel);
+    expect($panel)->not->toBeEmpty('Expected the trip home to have a members panel.');
+
+    $list = implode(' ', array_map(fn (string $name): string => "{$name} {$members[$name]}", array_keys($members)));
+    expect((new Page($panel[1], $home->trip))->text())->toBe("Members {$list}");
+
+    $outside = (new Page((string) preg_replace('#<dialog\b.*?</dialog>#si', ' ', $home->html), $home->trip))->text();
+    phrasePositions($outside, 'Members '.count($members));
+    foreach (array_keys($members) as $name) {
+        expect(str_contains($outside, $name))->toBeFalse("Expected \"{$name}\" only in the members panel.\nPage text: {$outside}");
+    }
+
+    return $this;
+});
+
 /** The action is refused (403). Any other failure, including "Not implemented yet", is rethrown. */
 expect()->extend('toBeRefused', function () {
     /** @var Closure $action */

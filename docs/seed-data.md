@@ -4,6 +4,7 @@ Use these in `DatabaseSeeder` for local dev, and in a separate idempotent `Produ
 
 ## Trip
 - Name: **Scotland 2028**
+- Description: Golf in St Andrews, time in Edinburgh, and maybe a short Dublin leg.
 - Trip timezone: `Europe/London`
 - Planning timezone: `America/Chicago` (US Central)
 - Dates: not set yet (summer 2028, about 9–10 days). Golf block is Mon Aug 14 – Fri Aug 18, 2028.
