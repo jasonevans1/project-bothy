@@ -5,11 +5,14 @@ namespace App\Livewire;
 use App\Actions\ChangeIdeaStatus;
 use App\Actions\DeleteIdea;
 use App\Enums\IdeaStatus;
+use App\Enums\SuggestedMode;
+use App\Enums\VoteScore;
 use App\Models\Idea;
 use App\Models\IdeaVote;
 use App\Models\Trip;
 use App\Support\IdeaScore;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\On;
@@ -75,8 +78,30 @@ class IdeaDetail extends Component
             'todos' => $this->trip->todos()->where('idea_id', $this->idea->id)->with('assignee.user')
                 ->orderByRaw('done_at is not null')->orderByRaw('due_on is null')->orderBy('due_on')->orderBy('id')->get(),
             'score' => $score,
-            'interestedNames' => $votes->whereIn('member_id', $score->interested())->sortBy('member_id')
-                ->map(fn (IdeaVote $vote): ?string => $vote->member?->user->name)->implode(', '),
+            'split' => $score->mode() === SuggestedMode::Split && $this->idea->status !== IdeaStatus::Passed,
+            'summary' => $this->summary($votes, $score->interested()),
         ]);
+    }
+
+    /**
+     * Who wants what, such as "Alex and Owen are interested. Priya would skip it."
+     *
+     * @param  Collection<int, IdeaVote>  $votes
+     * @param  list<int>  $interested  member ids
+     */
+    private function summary(Collection $votes, array $interested): string
+    {
+        $sentences = [
+            ':names is interested.|:names are interested.' => $votes->whereIn('member_id', $interested),
+            ':names is happy to go along.|:names are happy to go along.' => $votes->where('score', VoteScore::HappyToGoAlong->value),
+            ':names would skip it.|:names would skip it.' => $votes->where('score', VoteScore::Skip->value),
+        ];
+
+        return collect($sentences)
+            ->filter(fn (Collection $group): bool => $group->isNotEmpty())
+            ->map(fn (Collection $group, string $sentence): string => trans_choice($sentence, $group->count(), [
+                'names' => $group->sortBy('member_id')->map(fn (IdeaVote $vote): ?string => $vote->member?->user->name)->join(', ', ' '.__('and').' '),
+            ]))
+            ->implode(' ') ?: __('No votes yet.');
     }
 }

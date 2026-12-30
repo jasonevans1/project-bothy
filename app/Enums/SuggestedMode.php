@@ -12,4 +12,14 @@ enum SuggestedMode: string
     {
         return ucfirst($this->value);
     }
+
+    /** Flux badge color; null is the default gray. */
+    public function color(): ?string
+    {
+        return match ($this) {
+            self::Together => 'green',
+            self::Split => 'amber',
+            self::Undecided => null,
+        };
+    }
 }

@@ -219,9 +219,9 @@ expect()->extend('toShowIdea', function (string $title, ?string $description) {
     phrasePositions($text, $title);
 
     if ($description === null) {
-        expect(str_contains($text, 'Description'))->toBeFalse("Expected the idea to have no description.\nPage text: {$text}");
+        phrasePositions($text, 'About this idea No description yet.');
     } else {
-        phrasePositions($text, "Description {$description}");
+        phrasePositions($text, "About this idea {$description}");
     }
 
     return $this;

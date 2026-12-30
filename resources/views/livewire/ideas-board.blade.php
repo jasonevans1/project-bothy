@@ -6,6 +6,15 @@
         <flux:button variant="primary" class="min-h-11" :href="route('trips.ideas.create', $trip)">{{ __('Add idea') }}</flux:button>
     </div>
 
+    <div>
+        <flux:text>{{ __("Vote on each idea to give it points. The group score is everyone's points added up.") }}</flux:text>
+        <flux:text class="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+            @foreach (\App\Enums\VoteScore::cases() as $case)
+                <span class="whitespace-nowrap"><span aria-hidden="true">{{ $case->emoji() }}</span> {{ $case->label() }}: {{ $case->value }}</span>
+            @endforeach
+        </flux:text>
+    </div>
+
     @include('livewire.idea-filters', ['sorts' => ['score' => __('Group score'), 'newest' => __('Newest'), 'title' => __('Title')]])
 
     <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

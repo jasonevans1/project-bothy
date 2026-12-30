@@ -60,3 +60,10 @@ it('drops a just-voted idea from the not-voted filter', function () {
 
     $board->dispatch('vote-cast', ideaId: $this->idea->id)->assertDontSee('Skye trip');
 });
+
+it('explains how votes turn into points', function () {
+    ($this->board)()->assertSeeVisible(
+        "The group score is everyone's points added up.",
+        '👎 Skip it: 0 🤷 Happy to go along: 1 👍 Keen: 2 ⭐ Must do: 3',
+    );
+});

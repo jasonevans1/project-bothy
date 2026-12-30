@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\SuggestedMode;
+use App\Enums\VoteScore;
 use App\Models\Idea;
 
 final class IdeaScore
@@ -28,6 +29,12 @@ final class IdeaScore
     public function groupScore(): int
     {
         return array_sum($this->scores);
+    }
+
+    /** The group score if every member voted Must do. */
+    public function maxScore(): int
+    {
+        return $this->members * VoteScore::MustDo->value;
     }
 
     public function hasConsensus(): bool

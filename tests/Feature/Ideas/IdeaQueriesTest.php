@@ -66,8 +66,17 @@ it('builds the photo url from the photos disk and formats the cost per person', 
         ->and((new Idea(['est_cost_pp_minor' => 4550, 'currency' => 'GBP']))->costLabel())->toBe('£45.50 pp')
         ->and((new Idea(['est_cost_pp_minor' => 2000, 'currency' => 'EUR']))->costLabel())->toBe('€20 pp')
         ->and((new Idea(['est_cost_pp_minor' => 1000, 'currency' => 'USD']))->costLabel())->toBe('$10 pp')
-        ->and((new Idea)->costLabel())->toBeNull();
+        ->and((new Idea)->costLabel())->toBeNull()
+        ->and((new Idea(['est_cost_pp_minor' => 2000, 'currency' => 'EUR']))->cost())->toBe('€20');
 });
+
+it('labels a link with its site', function (?string $url, ?string $label) {
+    expect((new Idea(['url' => $url]))->linkLabel())->toBe($label);
+})->with([
+    ['https://www.standrews.com/play?x=1', 'standrews.com'],
+    ['not a url', 'not a url'],
+    [null, null],
+]);
 
 it('gives every idea status and category a human label', function () {
     $labels = fn (array $cases) => array_map(fn ($case) => $case->label(), $cases);

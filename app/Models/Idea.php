@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
  * @property IdeaCategory $category
@@ -83,7 +84,23 @@ class Idea extends Model
         return $this->image_path === null ? null : Storage::disk(config()->string('filesystems.photos'))->url($this->image_path);
     }
 
+    /** The link's site, such as "standrews.com". */
+    public function linkLabel(): ?string
+    {
+        $host = parse_url((string) $this->url, PHP_URL_HOST);
+
+        return is_string($host) ? Str::chopStart($host, 'www.') : $this->url;
+    }
+
     public function costLabel(): ?string
+    {
+        $cost = $this->cost();
+
+        return $cost === null ? null : $cost.' pp';
+    }
+
+    /** For places that already say "per person". */
+    public function cost(): ?string
     {
         if ($this->est_cost_pp_minor === null) {
             return null;
@@ -92,7 +109,7 @@ class Idea extends Model
         $symbol = ['GBP' => '£', 'EUR' => '€', 'USD' => '$'][$this->currency ?? ''] ?? '';
         $decimals = $this->est_cost_pp_minor % 100 === 0 ? 0 : 2;
 
-        return $symbol.number_format($this->est_cost_pp_minor / 100, $decimals).' pp';
+        return $symbol.number_format($this->est_cost_pp_minor / 100, $decimals);
     }
 
     /**

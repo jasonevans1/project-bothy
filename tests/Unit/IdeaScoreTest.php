@@ -6,7 +6,8 @@ use App\Support\IdeaScore;
 
 test('AC5: the group score is the sum of the votes', function () {
     expect((new IdeaScore([1 => 3, 2 => 2, 3 => 0, 4 => 1], 5))->groupScore())->toBe(6)
-        ->and((new IdeaScore([], 5))->groupScore())->toBe(0);
+        ->and((new IdeaScore([], 5))->groupScore())->toBe(0)
+        ->and((new IdeaScore([], 5))->maxScore())->toBe(15);
 });
 
 test('AC7: consensus needs every member to have voted and nobody to have scored 0', function () {
