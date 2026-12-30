@@ -23,7 +23,7 @@
         <flux:modal.trigger name="attention">
             <flux:button class="min-h-11 w-full justify-between! ps-4 pe-2">
                 {{ __('Needs your attention') }}
-                <flux:badge size="sm">{{ $attention }}</flux:badge>
+                <flux:badge size="sm" :color="$attention > 0 ? 'amber' : null">{{ $attention }}</flux:badge>
             </flux:button>
         </flux:modal.trigger>
 
@@ -89,13 +89,15 @@
 
     <section class="space-y-2">
         <flux:heading size="lg">{{ __('Activity') }}</flux:heading>
-        @forelse ($activities as $activity)
-            <div wire:key="activity-{{ $activity->id }}" class="break-words">
-                {{ $activity->summary() }}
-                <flux:text inline>{{ $activity->created_at->diffForHumans() }}</flux:text>
-            </div>
-        @empty
-            <flux:text>{{ __('No activity yet') }}</flux:text>
-        @endforelse
+        <div class="space-y-3">
+            @forelse ($activities as $activity)
+                <div wire:key="activity-{{ $activity->id }}" class="text-sm break-words">
+                    {{ $activity->summary() }}
+                    <flux:text inline>{{ $activity->created_at->diffForHumans() }}</flux:text>
+                </div>
+            @empty
+                <flux:text>{{ __('No activity yet') }}</flux:text>
+            @endforelse
+        </div>
     </section>
 </div>

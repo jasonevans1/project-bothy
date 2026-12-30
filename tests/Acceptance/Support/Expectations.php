@@ -74,7 +74,7 @@ expect()->extend('toListInOrder', function (string ...$items) {
 /**
  * Status blocks in this order, each with its status as people say it.
  *
- * @param  array<string, string>  $blocks  title => status ("under review")
+ * @param  array<string, string>  $blocks  title => status ("Under review")
  */
 expect()->extend('toShowStatusBlocks', function (array $blocks) {
     /** @var TripHome $home */

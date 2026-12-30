@@ -17,8 +17,8 @@ it('lets only the organizer move status blocks up, and every member sees the new
     expect(fn () => $priya->movesUp('Edinburgh hotel'))->toBeRefused();
 
     expect($priya->home())->toShowStatusBlocks([
-        'Golf package' => 'under review',
-        'Flights' => 'not started',
-        'Edinburgh hotel' => 'not started',
+        'Golf package' => 'Under review',
+        'Flights' => 'Not started',
+        'Edinburgh hotel' => 'Not started',
     ]);
 });

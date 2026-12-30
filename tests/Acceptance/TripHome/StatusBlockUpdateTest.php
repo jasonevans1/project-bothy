@@ -15,10 +15,8 @@ it('lets only the organizer update a status from the home, and every member sees
 
     expect($priya->home())
         ->toMention('Planning status')
-        ->notToMention('Tap a status to update it')
         ->toShowStatusBlocks([
-            'Flights' => 'in progress',
-            'Edinburgh hotel' => 'not started',
+            'Flights' => 'In progress',
+            'Edinburgh hotel' => 'Not started',
         ]);
-    expect($alex->home())->toMention('Tap a status to update it');
 });

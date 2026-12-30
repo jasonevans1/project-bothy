@@ -11,6 +11,17 @@ enum BlockStatus: string
 
     public function label(): string
     {
-        return str_replace('_', ' ', $this->value);
+        return ucfirst(str_replace('_', ' ', $this->value));
+    }
+
+    /** Flux badge color; null is the default gray. */
+    public function color(): ?string
+    {
+        return match ($this) {
+            self::NotStarted => null,
+            self::InProgress => 'lime',
+            self::UnderReview => 'amber',
+            self::Done => 'sky',
+        };
     }
 }
