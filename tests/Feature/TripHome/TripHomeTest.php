@@ -19,12 +19,13 @@ beforeEach(function () {
     $this->user = Member::factory()->for($this->trip)->create()->user;
 });
 
-it('AC2: the home shows the trip name, the date range or dates TBD label, and a countdown when a start date is set', function () {
+it('AC2: the home shows the trip name, description, the date range or dates TBD label, and a countdown when a start date is set', function () {
     $this->travelTo('2028-07-15 12:00:00');
-    $this->trip->update(['starts_on' => '2028-07-17', 'ends_on' => '2028-07-26']);
+    $this->trip->update(['description' => 'Golf and castles', 'starts_on' => '2028-07-17', 'ends_on' => '2028-07-26']);
 
     $this->actingAs($this->user)->get(route('trips.show', $this->trip))
         ->assertSee('Scotland 2028')
+        ->assertSee('Golf and castles')
         ->assertSee($this->trip->dateLabel())
         ->assertSee('2 days to go');
 
@@ -130,4 +131,16 @@ it('puts Needs your attention first, counting everything inside it', function ()
 
     $this->actingAs($this->user)->get(route('trips.show', $this->trip))
         ->assertSeeInOrder(['Needs your attention', '3', 'Members', 'Activity']);
+});
+
+it('AC10: trip URLs use a readable slug that is unique and survives a rename', function () {
+    $second = Trip::factory()->create(['name' => 'Scotland 2028']);
+    $this->trip->update(['name' => 'Renamed']);
+
+    expect($this->trip->fresh()->slug)->toBe('scotland-2028')
+        ->and($second->slug)->toBe('scotland-2028-2')
+        ->and(Trip::factory()->create(['name' => '🏴'])->slug)->toBe('trip');
+
+    $this->actingAs($this->user)->get('/trips/scotland-2028')->assertOk();
+    $this->actingAs($this->user)->get("/trips/{$this->trip->id}")->assertNotFound();
 });

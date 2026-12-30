@@ -1,10 +1,21 @@
 <div class="mx-auto max-w-5xl space-y-6">
-    <header>
-        <flux:heading size="xl" class="break-words">{{ $trip->name }}</flux:heading>
-        <flux:text>{{ $trip->dateLabel() }}</flux:text>
-        @if (($days = $trip->daysToGo()) !== null)
-            <flux:text>{{ trans_choice(':count day to go|:count days to go', $days) }}</flux:text>
-        @endif
+    <header class="relative overflow-hidden rounded-2xl bg-linear-to-br from-sky-900 to-emerald-900 p-5 pb-20 text-white sm:p-8 sm:pb-24">
+        <svg class="absolute inset-x-0 bottom-0 h-16 w-full text-emerald-950 sm:h-20" viewBox="0 0 400 80" preserveAspectRatio="none" fill="currentColor" aria-hidden="true">
+            <path opacity=".45" d="M0 80V50L55 22l40 24 65-40 60 42 45-22 60 34 75-40v60z" />
+            <path d="M0 80V66l70-20 60 18 80-26 70 26 60-14 60 16v14z" />
+        </svg>
+        <div class="relative space-y-3">
+            <h1 class="text-3xl font-semibold break-words sm:text-4xl">{{ $trip->name }}</h1>
+            @if ($trip->description)
+                <p class="max-w-prose break-words text-white/90">{{ $trip->description }}</p>
+            @endif
+            <div class="flex flex-wrap items-center gap-x-6 gap-y-2 font-medium">
+                <span class="flex items-center gap-2"><flux:icon.calendar-days class="shrink-0" />{{ $trip->dateLabel() }}</span>
+                @if (($days = $trip->daysToGo()) !== null)
+                    <span class="flex items-center gap-2 text-xl"><flux:icon.clock class="shrink-0" />{{ trans_choice(':count day to go|:count days to go', $days) }}</span>
+                @endif
+            </div>
+        </div>
     </header>
 
     <section>
@@ -47,17 +58,31 @@
         </flux:modal>
     </section>
 
-    <section class="space-y-2">
-        <flux:heading size="lg">{{ __('Members') }}</flux:heading>
-        <ul class="space-y-2">
-            @foreach ($members as $member)
-                <li wire:key="member-{{ $member->id }}" class="flex items-center gap-2">
-                    <span class="size-3 shrink-0 rounded-full {{ $member->color->dotClass() }}"></span>
-                    <span class="break-words">{{ $member->user->name }}</span>
-                    <flux:badge>{{ $member->isOrganizer() ? __('Organizer') : __('Member') }}</flux:badge>
-                </li>
-            @endforeach
-        </ul>
+    <section>
+        <flux:modal.trigger name="members">
+            <flux:button class="min-h-11 w-full justify-between! ps-4 pe-2">
+                {{ __('Members') }}
+                <span class="flex items-center gap-1">
+                    @foreach ($members as $member)
+                        <span class="size-3 shrink-0 rounded-full {{ $member->color->dotClass() }}" aria-hidden="true"></span>
+                    @endforeach
+                    <flux:badge size="sm" class="ms-1">{{ $members->count() }}</flux:badge>
+                </span>
+            </flux:button>
+        </flux:modal.trigger>
+
+        <flux:modal name="members" class="w-full space-y-4">
+            <flux:heading size="lg">{{ __('Members') }}</flux:heading>
+            <ul class="space-y-2">
+                @foreach ($members as $member)
+                    <li wire:key="member-{{ $member->id }}" class="flex items-center gap-2">
+                        <span class="size-3 shrink-0 rounded-full {{ $member->color->dotClass() }}"></span>
+                        <span class="min-w-0 break-words">{{ $member->user->name }}</span>
+                        <flux:badge>{{ $member->isOrganizer() ? __('Organizer') : __('Member') }}</flux:badge>
+                    </li>
+                @endforeach
+            </ul>
+        </flux:modal>
     </section>
 
     <livewire:status-blocks :trip="$trip" />

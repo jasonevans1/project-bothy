@@ -29,7 +29,7 @@ class InviteController extends Controller
             return $this->invalid();
         }
 
-        return redirect()->route('trips.show', Invite::where('token_hash', hash('sha256', $token))->firstOrFail()->trip_id);
+        return redirect()->route('trips.show', Invite::where('token_hash', hash('sha256', $token))->firstOrFail()->trip);
     }
 
     private function usable(string $token): bool

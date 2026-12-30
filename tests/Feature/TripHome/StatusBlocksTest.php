@@ -15,6 +15,7 @@ test('AC5: only organizers can add, edit, reorder or delete status blocks', func
     $component = fn () => Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip]);
 
     $component()->set('title', 'Flights')->set('status', 'done')->call('save')->assertForbidden();
+    $component()->call('add')->assertForbidden();
     foreach (['edit', 'moveUp', 'moveDown', 'delete'] as $action) {
         $component()->call($action, $block->id)->assertForbidden();
     }
@@ -126,14 +127,18 @@ it('shows edit controls to organizers but not to members', function () {
         ->assertSee('Flights')->assertSee('under review')->assertDontSee('Delete')->assertDontSee('Edit');
 });
 
-it('keeps the add form behind an Add block button until asked, and closes it again', function () {
+it('opens the add and edit form in a modal and closes it after saving', function () {
     $trip = Trip::factory()->create();
     $user = Member::factory()->organizer()->for($trip)->create()->user;
-    $block = StatusBlock::factory()->for($trip)->create();
+    $block = StatusBlock::factory()->for($trip)->create(['title' => 'Hotel']);
 
     Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip])
-        ->assertDontSeeHtml('wire:model="title"')
-        ->set('adding', true)->assertSeeHtml('wire:model="title"')
-        ->set('title', 'Flights')->call('save')->assertDontSeeHtml('wire:model="title"')
-        ->call('edit', $block->id)->assertSeeHtml('wire:model="title"');
+        ->assertSee('Planning status')->assertSet('showForm', false)
+        ->call('edit', $block->id)->assertSet('showForm', true)->assertSet('title', 'Hotel')
+        // Closing with Escape only clears showForm; Add must not reopen the old block.
+        ->set('showForm', false)
+        ->call('add')->assertSet('showForm', true)->assertSet('editingId', null)->assertSet('title', '')
+        ->set('title', 'Flights')->call('save')->assertSet('showForm', false);
+
+    expect($trip->statusBlocks()->orderBy('id')->pluck('title')->all())->toBe(['Hotel', 'Flights']);
 });

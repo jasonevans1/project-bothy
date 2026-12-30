@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
  * @property CarbonImmutable|null $starts_on
  * @property CarbonImmutable|null $ends_on
  */
-#[Fillable(['name', 'starts_on', 'ends_on', 'dates_tbd_label', 'timezone', 'planning_timezone'])]
+#[Fillable(['name', 'description', 'starts_on', 'ends_on', 'dates_tbd_label', 'timezone', 'planning_timezone'])]
 class Trip extends Model
 {
     /** @use HasFactory<TripFactory> */
@@ -28,6 +28,31 @@ class Trip extends Model
             'starts_on' => 'date',
             'ends_on' => 'date',
         ];
+    }
+
+    // Set once, so renaming a trip never breaks links people have saved.
+    protected static function booted(): void
+    {
+        static::creating(function (Trip $trip): void {
+            $trip->slug ??= self::uniqueSlug($trip->name);
+        });
+    }
+
+    public static function uniqueSlug(string $name): string
+    {
+        $base = Str::slug(Str::limit($name, 60, '')) ?: 'trip';
+        $slug = $base;
+
+        for ($n = 2; self::where('slug', $slug)->exists(); $n++) {
+            $slug = "$base-$n";
+        }
+
+        return $slug;
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
     }
 
     public function isUnderway(): bool

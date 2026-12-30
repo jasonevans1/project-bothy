@@ -3,6 +3,8 @@
 
     <form wire:submit="save" class="space-y-6">
         <flux:input wire:model="name" :label="__('Trip name')" class="min-h-11" required />
+        <flux:textarea wire:model="description" :label="__('Description')"
+            :description="__('A sentence or two, shown at the top of the trip home.')" rows="3" maxlength="500" />
         <flux:input type="date" wire:model="starts_on" :label="__('Start date')" class="min-h-11" />
         <flux:input type="date" wire:model="ends_on" :label="__('End date')" class="min-h-11" />
         <flux:input wire:model="dates_tbd_label" :label="__('Dates TBD label')"

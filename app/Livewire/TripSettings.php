@@ -19,6 +19,8 @@ class TripSettings extends Component
 
     public string $name = '';
 
+    public string $description = '';
+
     public string $starts_on = '';
 
     public string $ends_on = '';
@@ -36,6 +38,7 @@ class TripSettings extends Component
         $this->authorize('update', $this->trip);
 
         $this->name = $this->trip->name;
+        $this->description = (string) $this->trip->description;
         $this->starts_on = $this->trip->starts_on?->toDateString() ?? '';
         $this->ends_on = $this->trip->ends_on?->toDateString() ?? '';
         $this->dates_tbd_label = (string) $this->trip->dates_tbd_label;
@@ -49,6 +52,7 @@ class TripSettings extends Component
 
         $this->validate([
             'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:500'],
             'starts_on' => ['nullable', 'required_with:ends_on', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
             'dates_tbd_label' => ['nullable', 'string', 'max:255'],
@@ -58,6 +62,7 @@ class TripSettings extends Component
 
         $saveTripSettings->handle($this->trip, $this->member(), [
             'name' => $this->name,
+            'description' => trim($this->description) ?: null,
             'starts_on' => $this->starts_on ?: null,
             'ends_on' => $this->ends_on ?: null,
             'dates_tbd_label' => $this->dates_tbd_label ?: null,

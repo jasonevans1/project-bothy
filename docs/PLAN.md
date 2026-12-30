@@ -31,7 +31,7 @@ Cost split, packing list, map view, an offline PWA, a "Today" screen on the trip
 
 ## Data model (first pass)
 ```
-trips            id, name, starts_on?, ends_on?, dates_tbd_label?, timezone, planning_timezone
+trips            id, name, slug, description?, starts_on?, ends_on?, dates_tbd_label?, timezone, planning_timezone
 members          id, trip_id, user_id, role (organizer|member), color, reminders_enabled, deleted_at
 users            id, name, email
 invites          id, trip_id, name, email, token_hash, expires_at, accepted_at, invited_by

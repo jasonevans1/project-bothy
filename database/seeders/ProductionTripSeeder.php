@@ -38,6 +38,7 @@ class ProductionTripSeeder extends Seeder
     {
         $trip = Trip::create([
             'name' => 'Scotland 2028',
+            'description' => 'Golf in St Andrews, time in Edinburgh, and maybe a short Dublin leg.',
             'dates_tbd_label' => 'Summer 2028, dates TBD',
             'timezone' => 'Europe/London',
             'planning_timezone' => 'America/Chicago',

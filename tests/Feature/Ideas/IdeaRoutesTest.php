@@ -60,7 +60,7 @@ it("returns 404 for an idea of another trip under this trip's URL and for a dele
 });
 
 it('routes /ideas/new to the add form, not to an idea', function () {
-    $this->actingAs($this->creator->user)->get("/trips/{$this->trip->id}/ideas/new")
+    $this->actingAs($this->creator->user)->get("/trips/{$this->trip->slug}/ideas/new")
         ->assertOk()
         ->assertSeeLivewire(IdeaForm::class);
 });
