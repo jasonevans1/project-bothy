@@ -103,6 +103,17 @@ it('404s on a comment id from another idea', function () {
     expect($foreign->refresh()->body)->toBe('Elsewhere');
 });
 
+it('offers questions to start an empty thread only when the group is split', function () {
+    ($this->thread)($this->author)->assertSee('No comments yet.')->assertDontSee('What would the others do?');
+
+    $split = fn () => Livewire::actingAs($this->author->user)
+        ->test(IdeaComments::class, ['trip' => $this->trip, 'idea' => $this->idea, 'split' => true]);
+    $split()->assertSee('What would the others do?');
+
+    Comment::factory()->for($this->idea)->for($this->author)->create();
+    $split()->assertDontSee('No comments yet.')->assertDontSee('What would the others do?');
+});
+
 it('shows comments oldest first', function () {
     $comment = fn (string $body, string $at) => Comment::factory()->for($this->idea)->for($this->author)->create(['body' => $body, 'created_at' => $at]);
     $comment('Newest', '2028-03-03 12:00:00');

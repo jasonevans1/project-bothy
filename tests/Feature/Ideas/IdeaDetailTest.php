@@ -112,13 +112,21 @@ test("AC12: the detail page shows all fields and each current member's vote with
     IdeaVote::factory()->for($this->idea)->for($this->creator)->create(['score' => 3, 'note' => 'Bring boots']);
 
     ($this->detail)($this->other)
-        ->assertSeeInOrder(['Walk the Quiraing', 'Day trip', 'Planned', 'Isle of Skye', 'A ridge walk', '£45 pp', 'half day', 'Booking required', 'Yes', 'Reserve parking', 'Added by', 'Priya', 'Decided by Alex', '19 Feb 2028'])
+        ->assertSeeInOrder(['Walk the Quiraing', 'Day trip', 'Planned', 'Added by Priya', 'Decided by Alex', '19 Feb 2028', 'A ridge walk', 'example.test', 'Isle of Skye', 'Half day', 'Cost per person', '£45', 'Booking required', 'Yes', 'Reserve parking'])
         ->assertSeeHtml('href="https://example.test/quiraing"')
         ->assertSeeHtml('rel="noopener noreferrer"')
         ->assertSeeHtml('target="_blank"')
         ->assertSeeHtml('src="'.$this->idea->photoUrl().'"')
-        ->assertSeeInOrder(['Votes', 'Priya', 'Must do (3)', 'Bring boots'])
+        ->assertSeeInOrder(['Group votes', 'Priya', 'Must do', '3', 'Bring boots'])
         ->assertSeeHtml('bg-teal-500');
+});
+
+it('offers to add a photo only to people who can edit the idea', function () {
+    ($this->detail)($this->other)->assertDontSee('Add photo')->assertDontSee('More actions');
+    ($this->detail)($this->creator)->assertSee('Add photo')->assertSee('More actions');
+
+    $this->idea->forceFill(['image_path' => 'ideas/quiraing.jpg'])->save();
+    ($this->detail)($this->creator)->assertDontSee('Add photo');
 });
 
 it('leaves out votes of removed members and shows the group score after a re-render', function () {

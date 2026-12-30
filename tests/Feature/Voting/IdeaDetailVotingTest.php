@@ -58,22 +58,22 @@ it('shows the group score, votes in and consensus, leaving out removed members',
 it('shows the suggested mode and, for a split idea, who is interested', function () {
     $sam = Member::factory()->for($this->trip)->create();
     ($this->vote)($this->organizer, 3);
-    ($this->detail)($this->priya)->assertSee('Suggested: Undecided');
+    ($this->detail)($this->priya)->assertSeeVisible('Suggested: Undecided', 'Alex is interested.');
 
     ($this->vote)($this->priya, 2);
     ($this->vote)($this->owen, 0);
     ($this->vote)($sam, 1);
-    ($this->detail)($this->priya)->assertSee('Suggested: Split')->assertSee('Interested: Alex, Priya');
+    ($this->detail)($this->priya)->assertSeeVisible('Suggested: Split', 'Alex and Priya are interested. '.$sam->user->name.' is happy to go along. Owen would skip it.');
 
     $this->idea->votes()->where('member_id', $this->owen->id)->update(['score' => 2]);
-    ($this->detail)($this->priya)->assertSee('Suggested: Together')->assertDontSee('Interested:');
+    ($this->detail)($this->priya)->assertSeeVisible('Suggested: Together', 'Alex, Priya and Owen are interested.');
 
     $this->idea->forceFill(['status' => IdeaStatus::Passed])->save();
     ($this->detail)($this->priya)->assertDontSee('Suggested:');
 });
 
 it('refreshes the group score after a vote without a reload', function () {
-    $page = ($this->detail)($this->priya)->assertSeeVisible('Group score 0');
+    $page = ($this->detail)($this->priya)->assertSeeVisible('No votes yet.', 'Group score 0 of 9');
 
     (new CastVote)->handle($this->idea, $this->priya, VoteScore::MustDo);
 
@@ -85,7 +85,7 @@ it('refreshes the group score after a vote without a reload', function () {
 it('shows each vote with its label and emoji', function () {
     ($this->vote)($this->owen, 0);
 
-    ($this->detail)($this->priya)->assertSeeHtml('<span aria-hidden="true">👎</span> Skip it (0)');
+    ($this->detail)($this->priya)->assertSeeVisible('Owen 👎 Skip it 0');
 });
 
 it('keys the vote buttons by status so passing the idea on this page disables them', function () {
@@ -94,4 +94,9 @@ it('keys the vote buttons by status so passing the idea on this page disables th
         ->set('status', 'passed')
         ->call('changeStatus')
         ->assertSee('Voting is closed');
+});
+
+it('keys the comments, so a half-written one survives a vote refreshing the page', function () {
+    // Livewire's automatic key is stable here but not in a browser, so check for the explicit one.
+    expect(($this->detail)($this->priya)->snapshot['memo']['children'])->toHaveKey('comments-'.$this->idea->id);
 });

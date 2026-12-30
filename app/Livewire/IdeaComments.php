@@ -7,6 +7,7 @@ use App\Models\Idea;
 use App\Models\Trip;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Reactive;
 use Livewire\Component;
 
 class IdeaComments extends Component
@@ -16,6 +17,10 @@ class IdeaComments extends Component
 
     #[Locked]
     public Idea $idea;
+
+    /** The group is split, so an empty thread offers questions to start with. */
+    #[Reactive]
+    public bool $split = false;
 
     public string $body = '';
 
