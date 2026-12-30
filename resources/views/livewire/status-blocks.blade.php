@@ -2,26 +2,19 @@
     @if ($canEdit || $blocks->isNotEmpty())
         <div>
             <flux:heading size="lg">{{ __('Planning status') }}</flux:heading>
-            <flux:text>
-                {{ __('The big pieces of the trip and where each one stands.') }}
-                @if ($canEdit)
-                    {{ __('Tap a status to update it.') }}
-                @endif
-            </flux:text>
+            <flux:text>{{ __('The big pieces of the trip and where each one stands.') }}</flux:text>
         </div>
     @endif
 
     @foreach ($blocks as $block)
-        <div wire:key="block-{{ $block->id }}" class="flex items-start gap-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
-            <div class="min-w-0 grow break-words">
-                <div class="font-medium">{{ $block->title }}</div>
-                @if ($block->note)
-                    <div class="text-sm">{{ $block->note }}</div>
-                @endif
-            </div>
+        <div wire:key="block-{{ $block->id }}" class="flex flex-wrap items-start gap-x-2 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
+            <div class="min-w-0 flex-1 font-medium break-words">{{ $block->title }}</div>
+            @if ($block->note)
+                <flux:text class="order-last mt-0.5 min-w-0 basis-full break-words">{{ $block->note }}</flux:text>
+            @endif
             @if ($canEdit)
                 <button type="button" wire:click="edit({{ $block->id }})" class="-my-2.5 flex min-h-11 shrink-0 cursor-pointer items-center" aria-label="{{ __('Update :title, :status', ['title' => $block->title, 'status' => $block->status->label()]) }}">
-                    <flux:badge>{{ $block->status->label() }}</flux:badge>
+                    <flux:badge :color="$block->status->color()" icon:trailing="chevron-down">{{ $block->status->label() }}</flux:badge>
                 </button>
                 <flux:dropdown position="bottom" align="end" class="-my-2.5 -me-2.5 shrink-0">
                     <flux:button variant="ghost" icon="ellipsis-horizontal" class="size-11!" :aria-label="__('Actions for :title', ['title' => $block->title])" />
@@ -34,7 +27,7 @@
                     </flux:menu>
                 </flux:dropdown>
             @else
-                <flux:badge class="shrink-0">{{ $block->status->label() }}</flux:badge>
+                <flux:badge :color="$block->status->color()" class="shrink-0">{{ $block->status->label() }}</flux:badge>
             @endif
         </div>
     @endforeach

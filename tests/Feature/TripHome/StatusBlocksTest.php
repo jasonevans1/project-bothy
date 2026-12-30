@@ -122,9 +122,9 @@ it('shows edit controls to organizers but not to members', function () {
     $member = Member::factory()->for($trip)->create()->user;
 
     Livewire::actingAs($organizer)->test(StatusBlocks::class, ['trip' => $trip])
-        ->assertSee('Flights')->assertSee('under review')->assertSee('Delete');
+        ->assertSee('Flights')->assertSee('Under review')->assertSee('Delete');
     Livewire::actingAs($member)->test(StatusBlocks::class, ['trip' => $trip])
-        ->assertSee('Flights')->assertSee('under review')->assertDontSee('Delete')->assertDontSee('Edit');
+        ->assertSee('Flights')->assertSee('Under review')->assertDontSee('Delete')->assertDontSee('Edit');
 });
 
 it('opens the add and edit form in a modal and closes it after saving', function () {

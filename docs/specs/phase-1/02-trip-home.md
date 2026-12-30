@@ -7,7 +7,7 @@ Opening the app shows where the trip stands at a glance.
 - **AC1.** Given I belong to exactly one trip, when I log in, then I land on that trip's home. Given I belong to several, I see a trip picker.
 - **AC2.** The home shows the trip name, its description (when set), the date range (or the trip's `dates_tbd_label`, e.g. "Summer 2028, dates TBD", if no dates are set), and a countdown in days when a start date is set.
 - **AC3.** The home shows a **Members** button with a count. Tapping it opens a panel listing members with their name, color dot and role.
-- **AC4.** Under a "Planning status" heading that explains them, the home shows **status blocks**: short organizer-editable cards with a title, a status (`not started`, `in progress`, `under review`, `done`) and a one-line note. Examples: "Golf package: under review", "Flights: not started".
+- **AC4.** Under a "Planning status" heading that explains them, the home shows **status blocks**: short organizer-editable cards with a title, a status (`Not started`, `In progress`, `Under review`, `Done`; each with its own badge color) and a one-line note. Examples: "Golf package: Under review", "Flights: Not started".
 - **AC5.** Only organizers can add, edit, reorder or delete status blocks. Tapping a status opens the edit form in a modal; **Add planning item** opens the same modal, empty.
 - **AC6.** The top of the home shows a **"Needs your attention"** button for the logged-in member, with a count of everything listed below. Tapping it opens a panel with:
   - the number of ideas they haven't voted on yet (not counting `passed`), linking to the ideas board filtered to "not voted by me"
