@@ -16,11 +16,11 @@ jobs:
     uses: jasonevans1/laravel-factory/.github/workflows/tests.yml@v1
     with:
       factory-ref: v1
-      php-version: "8.4"
+      php-version: "8.5"
       e2e: false
   lint:
     if: github.event_name == 'pull_request'
     uses: jasonevans1/laravel-factory/.github/workflows/lint.yml@v1
     with:
       factory-ref: v1
-      php-version: "8.4"
+      php-version: "8.5"

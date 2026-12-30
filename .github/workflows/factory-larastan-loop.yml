@@ -18,7 +18,7 @@ jobs:
     uses: jasonevans1/laravel-factory/.github/workflows/larastan-loop.yml@v1
     with:
       factory-ref: v1
-      php-version: "8.4"
+      php-version: "8.5"
     secrets:
       FACTORY_APP_ID: ${{ secrets.FACTORY_APP_ID }}
       FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
