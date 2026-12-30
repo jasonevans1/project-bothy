@@ -68,7 +68,7 @@ it('shows To-dos and Dates in the header and Settings only to organizers', funct
         ->assertDontSee($settings, false);
 
     $this->actingAs($this->organizer->user)->get(route('trips.show', $this->trip))
-        ->assertSeeInOrder(['>Members</a>', $settings], false);
+        ->assertSeeInOrder([$settings, '>Members</a>'], false);
 });
 
 it('links the trip home to-do and deadline lists to the new pages', function () {

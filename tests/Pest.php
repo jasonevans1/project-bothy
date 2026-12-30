@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Features\SupportTesting\Testable;
 use Tests\TestCase;
 
 /*
@@ -25,3 +26,14 @@ pest()->extend(TestCase::class)
 foreach (glob(__DIR__.'/Acceptance/Support/*.php') ?: [] as $acceptanceSupportFile) {
     require_once $acceptanceSupportFile;
 }
+
+/** Asserts on the text a person reads: tags dropped, whitespace collapsed, so "Group score" and its number match across elements. */
+Testable::macro('assertSeeVisible', function (string ...$phrases) {
+    $text = trim(preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags(str_replace('<', ' <', $this->html())), ENT_QUOTES | ENT_HTML5)) ?? '');
+
+    foreach ($phrases as $phrase) {
+        expect($text)->toContain($phrase);
+    }
+
+    return $this;
+});

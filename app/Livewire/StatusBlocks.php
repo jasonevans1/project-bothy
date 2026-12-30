@@ -20,6 +20,8 @@ class StatusBlocks extends Component
 
     public ?int $editingId = null;
 
+    public bool $adding = false;
+
     public string $title = '';
 
     public string $status = 'not_started';
@@ -65,7 +67,7 @@ class StatusBlocks extends Component
 
     public function cancel(): void
     {
-        $this->reset('editingId', 'title', 'status', 'note');
+        $this->reset('adding', 'editingId', 'title', 'status', 'note');
         $this->resetValidation();
     }
 

@@ -27,7 +27,7 @@ test('AC13: the matrix header shows member initials with full names for screen r
     $html = ($this->matrix)()->html();
 
     expect($html)->toMatch('#<div class="[^"]*overflow-x-auto#')
-        ->toMatch('#<th[^>]*title="Alex Smith"[^>]*>\s*<span aria-hidden="true">AS</span>\s*<span class="sr-only">Alex Smith</span>#')
+        ->toMatch('#<th[^>]*title="Alex Smith"[^>]*>\s*<span class="[^"]*rounded-full[^"]*" aria-hidden="true"></span>\s*<span aria-hidden="true">AS</span>\s*<span class="sr-only">Alex Smith</span>#')
         // The "Idea" header and each row's title cell.
         ->and(preg_match_all('#<th[^>]*class="[^"]*sticky left-0 z-10[^"]* bg-zinc-50 [^"]*dark:bg-#', $html))->toBe(2);
 });

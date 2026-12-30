@@ -122,3 +122,12 @@ it('AC9: the home is built for 375px with a viewport tag and no fixed-width layo
         expect($source)->not->toMatch('/\b(min-)?w-\[\d+px\]|<table/');
     }
 });
+
+it('puts Needs your attention first, counting everything inside it', function () {
+    $this->travelTo('2028-06-01 12:00:00');
+    Idea::factory()->for($this->trip)->count(2)->create();
+    Event::factory()->for($this->trip)->create(['type' => EventType::Deadline, 'title' => 'Golf deposit due', 'date' => '2028-06-20']);
+
+    $this->actingAs($this->user)->get(route('trips.show', $this->trip))
+        ->assertSeeInOrder(['Needs your attention', '3', 'Members', 'Activity']);
+});

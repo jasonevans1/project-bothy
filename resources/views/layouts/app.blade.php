@@ -12,28 +12,42 @@
     @fluxAppearance
 </head>
 <body class="min-h-screen bg-zinc-50 dark:bg-zinc-900">
-    <header class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-zinc-200 dark:border-zinc-700 px-4 py-2">
+    @php
+        $link = 'flex h-10 items-center whitespace-nowrap hover:text-zinc-800 aria-[current=page]:font-medium aria-[current=page]:text-zinc-800 aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[5px] dark:hover:text-white dark:aria-[current=page]:text-white';
+        $section = 'flex h-11 items-center whitespace-nowrap border-b-2 border-transparent pt-0.5 hover:text-zinc-800 aria-[current=page]:border-zinc-800 aria-[current=page]:font-medium aria-[current=page]:text-zinc-800 dark:hover:text-white dark:aria-[current=page]:border-white dark:aria-[current=page]:text-white';
+        $current = fn (string $pattern) => request()->routeIs($pattern) ? ' aria-current="page"' : '';
+    @endphp
+    <header class="border-b border-zinc-200 px-4 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+        <div class="flex h-10 items-center gap-4">
+            @if ($trip instanceof \App\Models\Trip)
+                <span class="min-w-0 flex-1 truncate">{{ $trip->name }}</span>
+                @if (auth()->user()->trips()->count() > 1)
+                    <a class="{{ $link }}" href="{{ route('home') }}">{{ __('All trips') }}</a>
+                @endif
+                @if ($isOrganizer)
+                    <a class="{{ $link }}" href="{{ route('trips.settings', $trip) }}"{!! $current('trips.settings') !!}>{{ __('Settings') }}</a>
+                @endif
+                <a class="{{ $link }}" href="{{ route('trips.profile', $trip) }}"{!! $current('trips.profile') !!}>{{ __('Profile') }}</a>
+            @else
+                <a class="{{ $link }} min-w-0 flex-1" href="{{ route('home') }}"{!! $current('home') !!}>{{ __('Home') }}</a>
+            @endif
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="{{ $link }} cursor-pointer">{{ __('Log out') }}</button>
+            </form>
+        </div>
         @if ($trip instanceof \App\Models\Trip)
-            <a class="py-3" href="{{ route('trips.show', $trip) }}">Trip home</a>
-            <a class="py-3" href="{{ route('trips.ideas', $trip) }}">Ideas</a>
-            <a class="py-3" href="{{ route('trips.matrix', $trip) }}">Matrix</a>
-            <a class="py-3" href="{{ route('trips.todos', $trip) }}">To-dos</a>
-            <a class="py-3" href="{{ route('trips.dates', $trip) }}">Dates</a>
-            @if ($isOrganizer)
-                <a class="py-3" href="{{ route('trips.members', $trip) }}">Members</a>
-                <a class="py-3" href="{{ route('trips.settings', $trip) }}">Settings</a>
-            @endif
-            <a class="py-3" href="{{ route('trips.profile', $trip) }}">Profile</a>
-            @if (auth()->user()->trips()->count() > 1)
-                <a class="py-3" href="{{ route('home') }}">All trips</a>
-            @endif
-        @else
-            <a class="py-3" href="{{ route('home') }}">Home</a>
+            <nav aria-label="{{ __('Trip') }}" class="flex justify-between sm:justify-start sm:gap-6">
+                <a class="{{ $section }}" href="{{ route('trips.show', $trip) }}"{!! $current('trips.show') !!}>{{ __('Trip home') }}</a>
+                <a class="{{ $section }}" href="{{ route('trips.ideas', $trip) }}"{!! $current('trips.ideas*') !!}>{{ __('Ideas') }}</a>
+                <a class="{{ $section }}" href="{{ route('trips.matrix', $trip) }}"{!! $current('trips.matrix') !!}>{{ __('Matrix') }}</a>
+                <a class="{{ $section }}" href="{{ route('trips.todos', $trip) }}"{!! $current('trips.todos*') !!}>{{ __('To-dos') }}</a>
+                <a class="{{ $section }}" href="{{ route('trips.dates', $trip) }}"{!! $current('trips.dates*') !!}>{{ __('Dates') }}</a>
+                @if ($isOrganizer)
+                    <a class="{{ $section }}" href="{{ route('trips.members', $trip) }}"{!! $current('trips.members') !!}>{{ __('Members') }}</a>
+                @endif
+            </nav>
         @endif
-        <form method="POST" action="{{ route('logout') }}" class="ms-auto">
-            @csrf
-            <flux:button type="submit" size="sm">Log out</flux:button>
-        </form>
     </header>
     <main class="p-4">
         {{ $slot }}

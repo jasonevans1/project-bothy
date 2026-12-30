@@ -128,7 +128,7 @@ test('it returns 403 to a user who is not on the trip and shows a Matrix link in
     Livewire::actingAs(User::factory()->create())->test(InterestMatrix::class, ['trip' => $this->trip])->assertForbidden();
 
     $this->actingAs($this->member->user)->get($url)->assertOk()
-        ->assertSeeInOrder(['>Ideas</a>', 'href="'.$url.'">Matrix</a>'], false);
+        ->assertSeeInOrder(['>Ideas</a>', 'href="'.$url.'" aria-current="page">Matrix</a>'], false);
 });
 
 test('it loads the matrix in a fixed number of queries', function () {

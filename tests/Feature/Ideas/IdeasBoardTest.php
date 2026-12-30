@@ -35,11 +35,12 @@ test("AC9: the board shows each idea's photo, title, category icon and label, re
         ->assertSeeHtml('href="'.route('trips.ideas.show', [$this->trip, $skye]).'"')
         ->assertSeeHtml('href="'.route('trips.ideas.create', $this->trip).'"')
         ->assertSeeHtml('data-flux-icon')
-        ->assertSeeInOrder(['Skye trip', 'Day trip', 'Highlands', '£45.50 pp', 'Group score 5', 'Your vote: 👍 Keen']);
+        ->assertSeeVisible('Skye trip Day trip · Highlands · £45.50 pp Group score 5')
+        ->assertSeeHtml('aria-pressed="true" aria-label="Keen"');
 
     $skye->votes()->where('member_id', $this->member->id)->delete();
 
-    ($this->board)()->assertSee('Not voted')->assertDontSee('Your vote');
+    ($this->board)()->assertDontSeeHtml('aria-pressed="true"');
 });
 
 test('AC10: category, region, status and not-voted-by-me filters combine and status defaults to everything except passed', function () {
