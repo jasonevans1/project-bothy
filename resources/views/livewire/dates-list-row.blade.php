@@ -1,4 +1,4 @@
-<li wire:key="event-{{ $event->id }}" class="rounded-lg border p-3">
+<li wire:key="event-{{ $event->id }}" class="rounded-lg border border-zinc-200 p-3 dark:border-zinc-700">
     <div class="break-words font-medium">{{ $event->title }}</div>
     <div class="flex flex-wrap gap-x-3 text-sm">
         <span>{{ __($event->type->label()) }}</span>

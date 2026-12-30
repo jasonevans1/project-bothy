@@ -37,7 +37,7 @@ it('shows the group score, votes in and consensus, leaving out removed members',
     ($this->vote)($this->priya, 2);
 
     ($this->detail)($this->priya)
-        ->assertSee('Group score: 5')
+        ->assertSeeVisible('Group score 5')
         ->assertSee('2 of 3 voted')
         ->assertDontSee('Consensus');
 
@@ -47,7 +47,7 @@ it('shows the group score, votes in and consensus, leaving out removed members',
     $this->owen->delete();
 
     ($this->detail)($this->priya)
-        ->assertSee('Group score: 5')
+        ->assertSeeVisible('Group score 5')
         ->assertSee('2 of 2 voted')
         ->assertSee('Consensus');
 
@@ -73,12 +73,12 @@ it('shows the suggested mode and, for a split idea, who is interested', function
 });
 
 it('refreshes the group score after a vote without a reload', function () {
-    $page = ($this->detail)($this->priya)->assertSee('Group score: 0');
+    $page = ($this->detail)($this->priya)->assertSeeVisible('Group score 0');
 
     (new CastVote)->handle($this->idea, $this->priya, VoteScore::MustDo);
 
     $page->dispatch('vote-cast', ideaId: $this->idea->id)
-        ->assertSee('Group score: 3')
+        ->assertSeeVisible('Group score 3')
         ->assertSee('1 of 3 voted');
 });
 

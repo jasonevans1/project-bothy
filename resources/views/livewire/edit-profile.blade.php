@@ -1,6 +1,6 @@
 <div class="mx-auto max-w-md space-y-8">
     <form wire:submit="save" class="space-y-6">
-        <flux:heading size="lg">{{ __('Your profile') }}</flux:heading>
+        <flux:heading size="xl">{{ __('Your profile') }}</flux:heading>
 
         <flux:input wire:model="name" :label="__('Name')" required />
 
@@ -23,9 +23,9 @@
     {{-- Stored per browser by Flux (localStorage), not on the server, so it applies before the page paints. --}}
     <div>
         <flux:radio.group x-data x-model="$flux.appearance" :label="__('Appearance')" variant="segmented">
-            <flux:radio value="light" :label="__('Light')" class="min-h-11" />
-            <flux:radio value="dark" :label="__('Dark')" class="min-h-11" />
-            <flux:radio value="system" :label="__('System')" class="min-h-11" />
+            <flux:radio value="light" :label="__('Light')" />
+            <flux:radio value="dark" :label="__('Dark')" />
+            <flux:radio value="system" :label="__('System')" />
         </flux:radio.group>
     </div>
 </div>

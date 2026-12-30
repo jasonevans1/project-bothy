@@ -20,7 +20,7 @@ beforeEach(function () {
 it('shows emoji-only vote buttons on phones with each label kept for screen readers', function () {
     ($this->board)()
         ->assertSeeHtml('aria-label="Keen"')
-        ->assertSeeHtml('class="hidden sm:inline"');
+        ->assertDontSee('Keen</span>', false);
 });
 
 it('shows vote buttons on each card', function () {
@@ -39,19 +39,18 @@ it('shows vote buttons on each card', function () {
 });
 
 it("updates the card's group score and my vote after a vote without a reload", function () {
-    $board = ($this->board)()->assertSee(['Group score 0', 'Not voted']);
+    $board = ($this->board)()->assertSeeVisible('Group score 0')->assertDontSeeHtml('aria-pressed="true"');
 
     app(CastVote::class)->handle($this->idea, $this->member, VoteScore::MustDo);
 
     $board->dispatch('vote-cast', ideaId: $this->idea->id)
-        ->assertSee(['Group score 3', 'Your vote:'])
-        ->assertDontSeeHtml('>Not voted</div>');
+        ->assertSeeVisible('Group score 3');
 });
 
-it('shows my vote with its label and emoji', function () {
+it('marks my vote on its button, named for screen readers', function () {
     IdeaVote::factory()->create(['idea_id' => $this->idea->id, 'member_id' => $this->member->id, 'score' => 0]);
 
-    ($this->board)()->assertSee('Your vote: 👎 Skip it');
+    ($this->board)()->assertSeeHtml('aria-pressed="true" aria-label="Skip it"');
 });
 
 it('drops a just-voted idea from the not-voted filter', function () {

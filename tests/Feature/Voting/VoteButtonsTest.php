@@ -97,10 +97,10 @@ test('it marks my current score as pressed and disables the buttons on a passed 
     expect(preg_match_all('/<button[^>]*\sdisabled[\s=>]/', $html))->toBe(4);
 });
 
-test('it shows only the emoji on phones when compact, with the label as the accessible name', function () {
-    ($this->buttons)()->assertDontSeeHtml('hidden sm:inline')->assertDontSeeHtml('aria-label="Must do"');
+test('it shows only the emoji when compact, with the label as the accessible name', function () {
+    ($this->buttons)()->assertSeeHtml('<span>Must do</span>')->assertDontSeeHtml('aria-label="Must do"');
 
-    ($this->buttons)(['compact' => true])->assertSeeHtml('hidden sm:inline')->assertSeeHtml('aria-label="Must do"');
+    ($this->buttons)(['compact' => true])->assertDontSeeHtml('<span>Must do</span>')->assertSeeHtml('aria-label="Must do"');
 });
 
 test('it rejects scores outside 0 to 3', function () {

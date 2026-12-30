@@ -130,7 +130,7 @@ it('leaves out votes of removed members and shows the group score after a re-ren
 
     ($this->detail)($this->creator)
         ->assertDontSee('Gone Gary')
-        ->assertSee('Group score: 5')
+        ->assertSeeVisible('Group score 5')
         ->call('$refresh')
-        ->assertSee('Group score: 5');
+        ->assertSeeVisible('Group score 5');
 });

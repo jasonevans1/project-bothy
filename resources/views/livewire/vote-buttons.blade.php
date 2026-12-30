@@ -1,7 +1,7 @@
 <div class="space-y-2">
     @php($passed = $idea->status === \App\Enums\IdeaStatus::Passed)
 
-    <div class="flex flex-wrap gap-2">
+    <div class="grid gap-2 {{ $compact ? 'grid-cols-4' : 'grid-cols-2' }}">
         @foreach (\App\Enums\VoteScore::cases() as $case)
             <flux:button
                 wire:key="score-{{ $case->value }}"
@@ -13,7 +13,9 @@
                 class="min-h-11 min-w-11"
             >
                 <span aria-hidden="true">{{ $case->emoji() }}</span>
-                <span @class(['hidden sm:inline' => $compact])>{{ $case->label() }}</span>
+                @unless ($compact)
+                    <span>{{ $case->label() }}</span>
+                @endunless
                 @if ($score === $case->value)
                     <span aria-hidden="true">✓</span>
                 @endif

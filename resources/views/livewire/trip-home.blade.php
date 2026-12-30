@@ -7,6 +7,46 @@
         @endif
     </header>
 
+    <section>
+        @php($attention = $unvoted + $todos->count() + $events->count())
+        <flux:modal.trigger name="attention">
+            <flux:button class="min-h-11 w-full justify-between! ps-4 pe-2">
+                {{ __('Needs your attention') }}
+                <flux:badge size="sm">{{ $attention }}</flux:badge>
+            </flux:button>
+        </flux:modal.trigger>
+
+        <flux:modal name="attention" class="w-full space-y-4">
+            <flux:heading size="lg">{{ __('Needs your attention') }}</flux:heading>
+            @if ($attention === 0)
+                <p>{{ __('Nothing needs you right now') }}</p>
+            @endif
+            @if ($unvoted > 0)
+                <p>{{ trans_choice(':count idea you haven\'t voted on|:count ideas you haven\'t voted on', $unvoted) }}</p>
+                <flux:button variant="primary" class="min-h-11 w-full" :href="route('trips.ideas', [$trip, 'filter' => 'not-voted'])">{{ __('Vote on ideas') }}</flux:button>
+            @endif
+            @if ($todos->isNotEmpty() || $events->isNotEmpty())
+                <ul class="space-y-2">
+                    @foreach ($todos as $todo)
+                        <li wire:key="todo-{{ $todo->id }}" class="break-words">
+                            {{ $todo->title }} · {{ $todo->due_on->format('j M') }}
+                            @if ($todo->due_on->toDateString() < $today->toDateString())
+                                <flux:badge color="red">{{ __('overdue') }}</flux:badge>
+                            @endif
+                        </li>
+                    @endforeach
+                    @foreach ($events as $event)
+                        <li wire:key="event-{{ $event->id }}" class="break-words">{{ $event->title }} · {{ $event->date->format('j M') }}</li>
+                    @endforeach
+                </ul>
+            @endif
+            <div class="flex flex-wrap gap-x-4 text-sm text-zinc-500 dark:text-zinc-400">
+                <a class="flex min-h-11 items-center underline" href="{{ route('trips.todos', $trip) }}">{{ __('All to-dos') }}</a>
+                <a class="flex min-h-11 items-center underline" href="{{ route('trips.dates', $trip) }}">{{ __('All dates') }}</a>
+            </div>
+        </flux:modal>
+    </section>
+
     <section class="space-y-2">
         <flux:heading size="lg">{{ __('Members') }}</flux:heading>
         <ul class="space-y-2">
@@ -21,35 +61,6 @@
     </section>
 
     <livewire:status-blocks :trip="$trip" />
-
-    <section class="space-y-2">
-        <flux:heading size="lg">{{ __('Needs your attention') }}</flux:heading>
-        @if ($unvoted === 0 && $todos->isEmpty() && $events->isEmpty())
-            <flux:text>{{ __('Nothing needs you right now') }}</flux:text>
-        @endif
-        @if ($unvoted > 0)
-            <a class="block min-h-11 py-2 underline" href="{{ route('trips.ideas', [$trip, 'filter' => 'not-voted']) }}">
-                {{ trans_choice(':count idea you haven\'t voted on|:count ideas you haven\'t voted on', $unvoted) }}
-            </a>
-        @endif
-        <ul class="space-y-2">
-            @foreach ($todos as $todo)
-                <li wire:key="todo-{{ $todo->id }}" class="break-words">
-                    {{ $todo->title }} · {{ $todo->due_on->format('j M') }}
-                    @if ($todo->due_on->toDateString() < $today->toDateString())
-                        <flux:badge color="red">{{ __('overdue') }}</flux:badge>
-                    @endif
-                </li>
-            @endforeach
-            @foreach ($events as $event)
-                <li wire:key="event-{{ $event->id }}" class="break-words">{{ $event->title }} · {{ $event->date->format('j M') }}</li>
-            @endforeach
-        </ul>
-        <div class="flex flex-wrap gap-x-4">
-            <a class="inline-block min-h-11 py-2 underline" href="{{ route('trips.todos', $trip) }}">{{ __('All to-dos') }}</a>
-            <a class="inline-block min-h-11 py-2 underline" href="{{ route('trips.dates', $trip) }}">{{ __('All dates') }}</a>
-        </div>
-    </section>
 
     <section class="space-y-2">
         <flux:heading size="lg">{{ __('Activity') }}</flux:heading>

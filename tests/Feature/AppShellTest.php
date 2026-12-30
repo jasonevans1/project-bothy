@@ -65,3 +65,15 @@ it('shows the members link to organizers but not to members', function () {
     $this->actingAs(userIn($trip, organizer: true))->get(route('trips.show', $trip))->assertSee($url);
     $this->actingAs(userIn($trip))->get(route('trips.show', $trip))->assertDontSee($url);
 });
+
+it('marks the current page in the navigation, including its sub-pages', function () {
+    $trip = Trip::factory()->create();
+    $this->actingAs(userIn($trip, organizer: true));
+
+    $this->get(route('trips.ideas.create', $trip))
+        ->assertSee('href="'.route('trips.ideas', $trip).'" aria-current="page">Ideas</a>', false)
+        ->assertSee('href="'.route('trips.show', $trip).'">Trip home</a>', false);
+
+    $this->get(route('trips.profile', $trip))
+        ->assertSee('href="'.route('trips.profile', $trip).'" aria-current="page">Profile</a>', false);
+});

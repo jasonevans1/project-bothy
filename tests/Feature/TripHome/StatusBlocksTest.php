@@ -125,3 +125,15 @@ it('shows edit controls to organizers but not to members', function () {
     Livewire::actingAs($member)->test(StatusBlocks::class, ['trip' => $trip])
         ->assertSee('Flights')->assertSee('under review')->assertDontSee('Delete')->assertDontSee('Edit');
 });
+
+it('keeps the add form behind an Add block button until asked, and closes it again', function () {
+    $trip = Trip::factory()->create();
+    $user = Member::factory()->organizer()->for($trip)->create()->user;
+    $block = StatusBlock::factory()->for($trip)->create();
+
+    Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip])
+        ->assertDontSeeHtml('wire:model="title"')
+        ->set('adding', true)->assertSeeHtml('wire:model="title"')
+        ->set('title', 'Flights')->call('save')->assertDontSeeHtml('wire:model="title"')
+        ->call('edit', $block->id)->assertSeeHtml('wire:model="title"');
+});

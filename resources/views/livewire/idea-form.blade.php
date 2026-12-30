@@ -40,7 +40,7 @@
 
         <flux:field variant="inline">
             <flux:checkbox wire:model="bookingRequired" />
-            <flux:label class="flex min-h-11 items-center">{{ __('Booking required') }}</flux:label>
+            <flux:label>{{ __('Booking required') }}</flux:label>
         </flux:field>
         <flux:input wire:model="bookAheadNote" :label="__('Book-ahead note')" maxlength="200" />
 
@@ -48,7 +48,7 @@
             <img src="{{ $idea->photoUrl() }}" alt="{{ __('Current photo') }}" class="max-h-48 rounded-lg">
             <flux:field variant="inline">
                 <flux:checkbox wire:model="removePhoto" />
-                <flux:label class="flex min-h-11 items-center">{{ __('Remove photo') }}</flux:label>
+                <flux:label>{{ __('Remove photo') }}</flux:label>
             </flux:field>
         @endif
         @if ($photoUrl !== '' && ! $photo)
