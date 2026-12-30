@@ -57,6 +57,15 @@ it('toggles a to-do done and not done from the list', function () {
     expect($todo->fresh()->done_at)->toBeNull();
 });
 
+it('saves the toggle on change, so a tap anywhere in its 44px label counts', function () {
+    $todo = ($this->todo)(['title' => 'Book the ferry']);
+
+    // The label passes taps to Flux's checkbox as a change, not a click.
+    ($this->list)()
+        ->assertSeeHtml('wire:change="toggle('.$todo->id.', true)"')
+        ->assertDontSeeHtml('wire:click="toggle(');
+});
+
 it("refuses to toggle another trip's to-do", function () {
     $other = Todo::factory()->create();
 

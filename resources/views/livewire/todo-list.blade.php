@@ -15,7 +15,7 @@
             @foreach ($todos as $todo)
                 <li wire:key="todo-{{ $todo->id }}" class="flex min-h-15 items-center">
                     <label class="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-                        <flux:checkbox :checked="(bool) $todo->done_at" wire:click="toggle({{ $todo->id }}, {{ $todo->done_at ? 'false' : 'true' }})" :aria-label="($todo->done_at ? __('Mark not done') : __('Mark done')).': '.$todo->title" />
+                        <flux:checkbox :checked="(bool) $todo->done_at" wire:change="toggle({{ $todo->id }}, {{ $todo->done_at ? 'false' : 'true' }})" :aria-label="($todo->done_at ? __('Mark not done') : __('Mark done')).': '.$todo->title" />
                     </label>
                     <div class="min-w-0 grow py-2 pe-3">
                         {{-- ponytail: the policy looks up the member per row; fine for five people. --}}
