@@ -8,7 +8,7 @@ Full product plan: `docs/PLAN.md`. Acceptance specs: `docs/specs/`. Seed data: `
 - Laravel (latest stable) + Livewire, using the Livewire starter kit / Flux UI
 - MySQL
 - Local: **ddev** (`ddev artisan`, `ddev composer`, `ddev npm`; mail goes to Mailpit at `ddev launch -m`)
-- Production: Laravel Cloud, Flex 512 MiB app + MySQL Flex, at `scotland.jasonevans.xyz`
+- Production: Laravel Cloud, Flex 512 MiB app + MySQL Flex, at `bothy.jasonevans.xyz`
 - File storage: S3-compatible disk (Laravel Cloud object storage in prod, `local`/`public` in dev)
 - Tests: Pest. Every spec in `docs/specs/` gets feature tests that map 1:1 to its acceptance criteria.
 
