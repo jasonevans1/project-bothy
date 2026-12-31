@@ -196,6 +196,14 @@ final class Traveller
         return new TripHome((string) $html, $this->trip());
     }
 
+    /** What this traveller sees on the trip home after asking to see done planning items. */
+    public function homeShowingDoneItems(): TripHome
+    {
+        $html = test()->actingAs($this->user())->get(route('trips.show', [$this->trip(), 'showDone' => 'true']))->assertOk()->getContent();
+
+        return new TripHome((string) $html, $this->trip());
+    }
+
     /** Move a status block one place up the list, as this traveller. */
     public function movesUp(string $blockTitle): void
     {

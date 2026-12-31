@@ -6,17 +6,22 @@ use App\Enums\BlockStatus;
 use App\Models\StatusBlock;
 use App\Models\Trip;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class StatusBlocks extends Component
 {
     #[Locked]
     public Trip $trip;
+
+    #[Url]
+    public bool $showDone = false;
 
     public ?int $editingId = null;
 
@@ -104,8 +109,11 @@ class StatusBlocks extends Component
 
     public function render(): View
     {
+        $all = $this->ordered()->get();
+
         return view('livewire.status-blocks', [
-            'blocks' => $this->ordered()->get(),
+            'blocks' => $this->visible($all),
+            'doneCount' => $all->where('status', BlockStatus::Done)->count(),
             'canEdit' => Gate::allows('create', [StatusBlock::class, $this->trip]),
             'statuses' => BlockStatus::cases(),
         ]);
@@ -122,20 +130,33 @@ class StatusBlocks extends Component
         return $this->trip->statusBlocks()->orderBy('position')->orderBy('id');
     }
 
+    /**
+     * @param  Collection<int, StatusBlock>  $blocks
+     * @return Collection<int, StatusBlock>
+     */
+    private function visible(Collection $blocks): Collection
+    {
+        return $this->showDone ? $blocks : $blocks->reject(fn (StatusBlock $block): bool => $block->status === BlockStatus::Done)->values();
+    }
+
     /** Renumber every block so duplicate positions can't turn a swap into a no-op. */
     private function move(int $id, int $by): void
     {
         $this->authorize('update', $this->block($id));
 
         DB::transaction(function () use ($id, $by): void {
-            $ids = $this->ordered()->lockForUpdate()->pluck('id')->all();
-            $from = array_search($id, $ids, true);
+            $blocks = $this->ordered()->lockForUpdate()->get(['id', 'status']);
+            $ids = $blocks->modelKeys();
+            // Swap with the nearest item on screen, so a move always shows.
+            $visible = $this->visible($blocks)->modelKeys();
+            $at = array_search($id, $visible, true);
 
-            if (! is_int($from) || ! isset($ids[$from + $by])) {
+            if (! is_int($at) || ! isset($visible[$at + $by])) {
                 return;
             }
 
-            $to = $from + $by;
+            $from = array_search($id, $ids, true);
+            $to = array_search($visible[$at + $by], $ids, true);
 
             [$ids[$from], $ids[$to]] = [$ids[$to], $ids[$from]];
 

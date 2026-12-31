@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -89,6 +90,48 @@ expect()->extend('toShowStatusBlocks', function (array $blocks) {
         $card = substr($text, $positions[$i], $end - $positions[$i]);
         expect(str_contains($card, $blocks[$title]))->toBeTrue("Expected \"{$title}\" to show the status \"{$blocks[$title]}\". Card text: {$card}");
     }
+
+    return $this;
+});
+
+/**
+ * The moves a traveller can make right now, in page order: title => directions, top to bottom.
+ * Only enabled buttons labelled "Move {title} up" or "Move {title} down" count, and only
+ * those on the item itself, not ones tucked away in a menu.
+ *
+ * @return array<string, list<string>>
+ */
+function movesOfferedOn(TripHome $home): array
+{
+    $page = HTMLDocument::createFromString($home->html, LIBXML_NOERROR);
+    $moves = [];
+
+    foreach ($page->querySelectorAll('button[aria-label]:not([disabled])') as $button) {
+        if ($button->closest('ui-menu') === null && preg_match('/^Move (.+) (up|down)$/', (string) $button->getAttribute('aria-label'), $label)) {
+            $moves[$label[1]][] = $label[2];
+        }
+    }
+
+    return $moves;
+}
+
+/**
+ * The trip home offers exactly these moves, on these planning items, in this order.
+ *
+ * @param  array<string, list<string>>  $moves  title => directions, "up" before "down"
+ */
+expect()->extend('toOfferMoves', function (array $moves) {
+    /** @var TripHome $home */
+    $home = $this->value;
+    expect(movesOfferedOn($home))->toBe($moves, 'Expected exactly these moves to be offered on the planning items.');
+
+    return $this;
+});
+
+expect()->extend('toOfferNoMoves', function () {
+    /** @var TripHome $home */
+    $home = $this->value;
+    expect(movesOfferedOn($home))->toBe([], 'Expected no moves to be offered on the planning items.');
 
     return $this;
 });
