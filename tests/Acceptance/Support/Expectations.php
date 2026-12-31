@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Dom\HTMLDocument;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -94,6 +95,48 @@ expect()->extend('toShowStatusBlocks', function (array $blocks) {
 });
 
 /**
+ * The moves a traveller can make right now, in page order: title => directions, top to bottom.
+ * Only enabled entries labelled "Move {title} up" or "Move {title} down" in an item's own
+ * menu count. Dragging is a shortcut for the same moves.
+ *
+ * @return array<string, list<string>>
+ */
+function movesOfferedOn(TripHome $home): array
+{
+    $page = HTMLDocument::createFromString($home->html, LIBXML_NOERROR);
+    $moves = [];
+
+    foreach ($page->querySelectorAll('button[aria-label]:not([disabled])') as $button) {
+        if ($button->closest('ui-menu') !== null && preg_match('/^Move (.+) (up|down)$/', (string) $button->getAttribute('aria-label'), $label)) {
+            $moves[$label[1]][] = $label[2];
+        }
+    }
+
+    return $moves;
+}
+
+/**
+ * The trip home offers exactly these moves, on these planning items, in this order.
+ *
+ * @param  array<string, list<string>>  $moves  title => directions, "up" before "down"
+ */
+expect()->extend('toOfferMoves', function (array $moves) {
+    /** @var TripHome $home */
+    $home = $this->value;
+    expect(movesOfferedOn($home))->toBe($moves, 'Expected exactly these moves to be offered on the planning items.');
+
+    return $this;
+});
+
+expect()->extend('toOfferNoMoves', function () {
+    /** @var TripHome $home */
+    $home = $this->value;
+    expect(movesOfferedOn($home))->toBe([], 'Expected no moves to be offered on the planning items.');
+
+    return $this;
+});
+
+/**
  * The activity feed, newest first: each entry is [what happened, when].
  *
  * @param  list<array{0: string, 1: string}>  $entries
@@ -127,25 +170,16 @@ expect()->extend('toShowHeading', function (string $heading) {
 });
 
 /**
- * The home itself shows only "Members N"; the names and roles, exactly these and in this
- * order, are in the panel (dialog) it opens. For trips with no activity naming members.
+ * The home lists exactly these members, in this order, marking the organizers.
  *
  * @param  array<string, string>  $members  name => role
  */
-expect()->extend('toKeepMembersInAPanel', function (array $members) {
+expect()->extend('toListMembers', function (array $members) {
     /** @var TripHome $home */
     $home = $this->value;
-    preg_match('#<dialog\b[^>]*data-modal="members"[^>]*>(.*?)</dialog>#si', $home->html, $panel);
-    expect($panel)->not->toBeEmpty('Expected the trip home to have a members panel.');
+    $list = array_map(fn (string $name): string => $members[$name] === 'Organizer' ? "{$name} Organizer" : $name, array_keys($members));
 
-    $list = implode(' ', array_map(fn (string $name): string => "{$name} {$members[$name]}", array_keys($members)));
-    expect((new Page($panel[1], $home->trip))->text())->toBe("Members {$list}");
-
-    $outside = (new Page((string) preg_replace('#<dialog\b.*?</dialog>#si', ' ', $home->html), $home->trip))->text();
-    phrasePositions($outside, 'Members '.count($members));
-    foreach (array_keys($members) as $name) {
-        expect(str_contains($outside, $name))->toBeFalse("Expected \"{$name}\" only in the members panel.\nPage text: {$outside}");
-    }
+    expect($home->section('Members')->text())->toBe('Members '.implode(' ', $list), 'Expected the home to list exactly these members.');
 
     return $this;
 });

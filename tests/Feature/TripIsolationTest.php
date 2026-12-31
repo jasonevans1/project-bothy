@@ -58,6 +58,7 @@ function abilities(Member $author): array
         'view todo' => ['view', $todo],
         'create todo' => ['create', [Todo::class, $trip]],
         'toggle todo' => ['toggle', $todo],
+        'claim todo' => ['claim', $todo],
         'update todo' => ['update', $todo],
         'delete todo' => ['delete', $todo],
     ];
@@ -73,7 +74,7 @@ function allowedFor(User $user, Member $author): array
 
 const ANY_MEMBER = [
     'view trip', 'view idea', 'create idea', 'comment idea', 'vote idea', 'create personal',
-    'view deadline', 'view personal', 'view todo', 'create todo', 'toggle todo',
+    'view deadline', 'view personal', 'view todo', 'create todo', 'toggle todo', 'claim todo',
 ];
 
 test('the ability list covers every policy method', function () {

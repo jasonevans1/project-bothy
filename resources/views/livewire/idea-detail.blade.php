@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-6 pb-8 text-zinc-800 sm:pt-4 dark:text-white">
+<div class="mx-auto max-w-280 space-y-6 pb-8 text-zinc-800 sm:pt-4 dark:text-white">
     <header class="flex items-start justify-between gap-6">
         <div class="min-w-0 space-y-3">
             <flux:heading size="xl" level="1" class="break-words">{{ $idea->title }}</flux:heading>

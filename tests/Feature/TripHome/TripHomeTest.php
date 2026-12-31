@@ -4,6 +4,7 @@ use App\Enums\BlockStatus;
 use App\Enums\EventType;
 use App\Enums\MemberColor;
 use App\Livewire\StatusBlocks;
+use App\Livewire\TripHome;
 use App\Models\Activity;
 use App\Models\Event;
 use App\Models\Idea;
@@ -118,19 +119,20 @@ it('AC9: the home is built for 375px with a viewport tag and no fixed-width layo
     $this->actingAs($this->user)->get(route('trips.show', $this->trip))
         ->assertSee('<meta name="viewport" content="width=device-width, initial-scale=1">', false);
 
-    foreach (['livewire/trip-home', 'livewire/status-blocks', 'layouts/app', 'trips/index'] as $view) {
+    foreach (['livewire/trip-home', 'livewire/status-blocks', 'livewire/dates-calendar', 'layouts/app', 'trips/index'] as $view) {
         $source = file_get_contents(resource_path("views/{$view}.blade.php"));
         expect($source)->not->toMatch('/\b(min-)?w-\[\d+px\]|<table/');
     }
 });
 
-it('puts Needs your attention first, counting everything inside it', function () {
+it('puts Needs your attention first, counting each thing listed in it', function () {
     $this->travelTo('2028-06-01 12:00:00');
     Idea::factory()->for($this->trip)->count(2)->create();
     Event::factory()->for($this->trip)->create(['type' => EventType::Deadline, 'title' => 'Golf deposit due', 'date' => '2028-06-20']);
+    StatusBlock::factory()->for($this->trip)->create();
 
     $this->actingAs($this->user)->get(route('trips.show', $this->trip))
-        ->assertSeeInOrder(['Needs your attention', '3', 'Members', 'Activity']);
+        ->assertSeeInOrder(['Needs your attention', '2', 'Planning status', 'Members', 'Activity']);
 });
 
 it('AC10: trip URLs use a readable slug that is unique and survives a rename', function () {
@@ -143,4 +145,42 @@ it('AC10: trip URLs use a readable slug that is unique and survives a rename', f
 
     $this->actingAs($this->user)->get('/trips/scotland-2028')->assertOk();
     $this->actingAs($this->user)->get("/trips/{$this->trip->id}")->assertNotFound();
+});
+
+it('marks a to-do done and assigns an unassigned one to me from Needs your attention', function () {
+    $member = $this->trip->members()->firstOrFail();
+    $mine = Todo::factory()->for($this->trip)->create(['assignee_id' => $member->id]);
+    $open = Todo::factory()->for($this->trip)->create();
+
+    Livewire::actingAs($this->user)->test(TripHome::class, ['trip' => $this->trip])
+        ->assertSee('To-do, unassigned')
+        ->call('completeTodo', $mine->id)->call('claimTodo', $open->id)
+        ->assertDontSee('To-do, unassigned')->assertSee('To-do assigned to you');
+
+    expect($mine->fresh()->done_by)->toBe($member->id)->and($open->fresh()->assignee_id)->toBe($member->id);
+});
+
+it('does not take a to-do someone else already claimed', function () {
+    $other = Member::factory()->for($this->trip)->create();
+    $todo = Todo::factory()->for($this->trip)->create(['assignee_id' => $other->id]);
+
+    Livewire::actingAs($this->user)->test(TripHome::class, ['trip' => $this->trip])->call('claimTodo', $todo->id);
+
+    expect($todo->fresh()->assignee_id)->toBe($other->id);
+});
+
+it('lets only an organizer mark a settled planning item done, and refuses other trips\' items', function () {
+    $organizer = Member::factory()->organizer()->for($this->trip)->create();
+    $block = StatusBlock::factory()->for($this->trip)->create(['title' => 'Trip dates']);
+    Todo::factory()->for($this->trip)->create(['title' => 'Confirm dates', 'status_block_id' => $block->id, 'done_at' => now(), 'done_by' => $organizer->id]);
+    $home = fn ($user) => Livewire::actingAs($user)->test(TripHome::class, ['trip' => $this->trip]);
+
+    $home($this->user)->assertDontSee('look settled')->call('completeBlock', $block->id)->assertForbidden();
+    foreach (['completeBlock' => StatusBlock::factory()->create(), 'completeTodo' => Todo::factory()->create(), 'claimTodo' => Todo::factory()->create()] as $action => $foreign) {
+        $home($organizer->user)->call($action, $foreign->id)->assertNotFound();
+    }
+    $home($organizer->user)->assertSee('Trip dates look settled')->assertSee('You completed Confirm dates')
+        ->call('completeBlock', $block->id)->assertDontSee('look settled')->assertDispatched('planning-changed');
+
+    expect($block->fresh()->status)->toBe(BlockStatus::Done);
 });

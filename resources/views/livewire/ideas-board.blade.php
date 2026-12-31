@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-4">
+<div class="mx-auto max-w-280 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:heading size="xl">
             {{ $filter === 'not-voted' ? "Ideas you haven't voted on" : 'Ideas' }}

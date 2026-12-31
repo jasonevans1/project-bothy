@@ -27,7 +27,8 @@ it('shows a member only the ideas, to-dos and deadlines that need them, counted 
     $alex->addsToCalendar('deadline', 'Golf deposit due', on: '2028-07-01');
     $alex->addsToCalendar('deadline', 'Final hotel payment', on: '2028-07-02');
 
-    expect($priya->home())
+    // The calendar beside it shows every date, so look only at what needs Priya.
+    expect($priya->home()->section('Needs your attention'))
         ->toShowUnvotedIdeas(2)
         ->toListInOrder('Check Edinburgh train times', 'Renew passport', 'Book Dublin hotel')
         ->toListInOrder('Ferry bookings open', 'Golf deposit due')

@@ -1,16 +1,16 @@
 # Spec 05: To-dos and deadlines
 
 ## Goal
-Everyone knows what has to happen, by when, and who owns it. (The calendar view and ICS feeds come in Phase 2, so the schema must support them.)
+Everyone knows what has to happen, by when, and who owns it. (Beyond the small calendar on the trip home, the calendar view and ICS feeds come in Phase 2, so the schema must support them.)
 
 ## Acceptance criteria
 
 ### To-dos
 - **AC1.** Any member can create a to-do with a title (required), notes, an assignee (any member, or unassigned) and a due date.
 - **AC2.** Any member can mark a to-do done or not done. Marking it done records who did it and when, and adds an entry to the activity feed.
-- **AC3.** The creator, the assignee and organizers can edit or delete a to-do.
+- **AC3.** The creator, the assignee and organizers can edit or delete a to-do. Any member can take on an unassigned to-do from the trip home.
 - **AC4.** The list view has these filters: Mine, All open, Done. Open to-dos are sorted by due date (no date last), and overdue to-dos are highlighted.
-- **AC5.** A to-do can optionally link to an idea. Linked to-dos show on that idea's detail page.
+- **AC5.** A to-do can optionally link to an idea. Linked to-dos show on that idea's detail page. It can also link to a planning item (status block), so the trip home can say when that item looks settled.
 
 ### Deadlines and key dates (`events` table)
 - **AC6.** Organizers can create, edit and delete events with a type (`trip`, `deadline`, `window`, `meeting`, `personal`), title, date, optional time, optional notes and an optional link to an idea.

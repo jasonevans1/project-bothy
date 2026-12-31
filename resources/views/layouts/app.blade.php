@@ -18,9 +18,10 @@
         $current = fn (string $pattern) => request()->routeIs($pattern) ? ' aria-current="page"' : '';
     @endphp
     <header class="border-b border-zinc-200 px-4 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-        <div class="flex h-10 items-center gap-4">
+        <div class="mx-auto flex h-10 max-w-280 items-center gap-4">
             @if ($trip instanceof \App\Models\Trip)
-                <span class="min-w-0 flex-1 truncate">{{ $trip->name }}</span>
+                {{-- The trip home has the name on its cover. --}}
+                <span class="min-w-0 flex-1 truncate">{{ request()->routeIs('trips.show') ? '' : $trip->name }}</span>
                 @if (auth()->user()->trips()->count() > 1)
                     <a class="{{ $link }}" href="{{ route('home') }}">{{ __('All trips') }}</a>
                 @endif
@@ -37,7 +38,7 @@
             </form>
         </div>
         @if ($trip instanceof \App\Models\Trip)
-            <nav aria-label="{{ __('Trip') }}" class="flex justify-between sm:justify-start sm:gap-6">
+            <nav aria-label="{{ __('Trip') }}" class="mx-auto flex max-w-280 justify-between sm:justify-start sm:gap-6">
                 <a class="{{ $section }}" href="{{ route('trips.show', $trip) }}"{!! $current('trips.show') !!}>{{ __('Trip home') }}</a>
                 <a class="{{ $section }}" href="{{ route('trips.ideas', $trip) }}"{!! $current('trips.ideas*') !!}>{{ __('Ideas') }}</a>
                 <a class="{{ $section }}" href="{{ route('trips.matrix', $trip) }}"{!! $current('trips.matrix') !!}>{{ __('Matrix') }}</a>

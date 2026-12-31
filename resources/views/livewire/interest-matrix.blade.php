@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-4">
+<div class="mx-auto max-w-280 space-y-4">
     <flux:heading size="xl">{{ __('Interest matrix') }}</flux:heading>
 
     @include('livewire.idea-filters', ['sorts' => ['score' => __('Group score'), 'title' => __('Title')]])

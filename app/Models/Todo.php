@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable|null $due_on
  * @property CarbonImmutable|null $done_at
  */
-#[Fillable(['title', 'notes', 'assignee_id', 'due_on', 'idea_id'])]
+#[Fillable(['title', 'notes', 'assignee_id', 'due_on', 'idea_id', 'status_block_id'])]
 class Todo extends Model
 {
     /** @use HasFactory<TodoFactory> */
