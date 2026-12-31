@@ -31,9 +31,12 @@ class DatesList extends Component
             ->get()
             ->partition(fn (Event $event): bool => $event->date->toDateString() >= $today);
 
+        $month = fn (Event $event): string => $event->date->format('F Y');
+
         return view('livewire.dates-list', [
-            'months' => $upcoming->groupBy(fn (Event $event): string => $event->date->format('F Y')),
-            'past' => $past->reverse(),
+            'upcoming' => $upcoming->groupBy($month),
+            'past' => $past->reverse()->groupBy($month),
+            'pastCount' => $past->count(),
         ]);
     }
 }

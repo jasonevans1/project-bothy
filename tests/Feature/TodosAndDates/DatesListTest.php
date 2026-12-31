@@ -24,7 +24,7 @@ test('AC8: the Dates page lists upcoming events in date order grouped by month, 
     ($this->datesList)($this->member)->assertSeeInOrder([
         'June 2028', 'June call',
         'July 2028', 'July walk',
-        '<details', 'Past (2)', 'Recent news', 'Old news', '</details>',
+        '<details', 'Past (2)', 'May 2028', 'Recent news', 'Old news', '</details>',
     ], false);
 });
 
@@ -32,7 +32,7 @@ test('AC7: personal events are visible to the whole trip and show the owner', fu
     $priya = Member::factory()->for($this->trip)->for(User::factory()->state(['name' => 'Priya']))->create();
     Event::factory()->personal($priya)->create(['title' => 'Flight to Edinburgh', 'date' => '2028-07-16']);
 
-    ($this->datesList)($this->member)->assertSeeInOrder(['Flight to Edinburgh', 'Personal', 'Sun 16 Jul', 'Priya']);
+    ($this->datesList)($this->member)->assertSeeInOrder(['16', 'Sun', 'Flight to Edinburgh', 'Personal', 'Priya']);
 });
 
 it('shows each event\'s relative day and its time with the timezone abbreviation', function () {
@@ -47,8 +47,8 @@ it('shows each event\'s relative day and its time with the timezone abbreviation
     Event::factory()->for($this->trip)->create(['title' => 'Passport photos', 'date' => '2028-05-20']);
 
     ($this->datesList)($this->member)->assertSeeInOrder([
-        'Planning call', 'Thu 1 Jun', '8:00 PM CDT', 'today',
-        'Castle tour', '9:30 AM BST', 'in 49 days',
+        'Thu', 'Planning call', 'today', '8:00 PM CDT',
+        'Castle tour', 'in 49 days', '9:30 AM BST',
         'Passport photos', '12 days ago',
     ]);
 });
@@ -93,4 +93,39 @@ it('does not show another trip\'s events', function () {
     Livewire::actingAs($this->member->user)
         ->test(DatesList::class, ['trip' => Trip::factory()->create()])
         ->assertForbidden();
+});
+
+test('AC15: each date shows its notes, escaped and with line breaks kept, and nothing when there are none', function () {
+    Event::factory()->for($this->trip)->create(['date' => '2028-07-01', 'notes' => "Bring <b>cash</b>\nand a coat"]);
+    ($this->datesList)($this->member)
+        ->assertSeeHtml("whitespace-pre-line\">Bring &lt;b&gt;cash&lt;/b&gt;\nand a coat</p>")
+        ->assertDontSeeHtml('<b>cash</b>');
+
+    foreach ([null, '', "  \n"] as $empty) {
+        $this->trip->events()->update(['notes' => $empty]);
+        ($this->datesList)($this->member)->assertDontSeeHtml('whitespace-pre-line');
+    }
+});
+
+it('sends organizers to the trip settings for the trip start and end, with no Edit button', function () {
+    foreach (['trip_start' => 'Trip starts', 'trip_end' => 'Trip ends'] as $key => $title) {
+        Event::factory()->for($this->trip)->create(['type' => EventType::Trip, 'title' => $title, 'date' => '2028-07-17'])
+            ->forceFill(['system_key' => $key])->save();
+    }
+    $settings = 'href="'.route('trips.settings', $this->trip).'"';
+
+    ($this->datesList)(Member::factory()->organizer()->for($this->trip)->create())
+        ->assertSeeInOrder(['Trip starts', $settings, 'Set in trip settings', 'Trip ends', $settings, 'Set in trip settings'], false)
+        ->assertDontSee('Edit');
+
+    // Members can't open the settings, so they get the words without the link.
+    ($this->datesList)($this->member)->assertSee('Set in trip settings')->assertDontSeeHtml($settings)->assertDontSee('Edit');
+});
+
+it('marks only deadlines in amber', function () {
+    $event = Event::factory()->for($this->trip)->create(['type' => EventType::Deadline, 'date' => '2028-07-01']);
+    ($this->datesList)($this->member)->assertSeeHtml('bg-amber');
+
+    $event->update(['type' => EventType::Window]);
+    ($this->datesList)($this->member)->assertDontSeeHtml('bg-amber');
 });
