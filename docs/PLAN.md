@@ -2,7 +2,7 @@
 
 **Goal:** One private site where the five of us (Alex, Priya, Owen, Nina, Lucy) can see the plan, add ideas, rank them, decide what we do together and what we do apart, and keep every booking, deadline and to-do in one place.
 
-**Working name:** *Bothy*. **URL:** `scotland.jasonevans.xyz`
+**Working name:** *Bothy*. **URL:** `bothy.jasonevans.xyz`
 
 ## Stack
 Laravel + Livewire (Flux UI) · MySQL · Laravel Cloud (Flex 512 MiB) · S3-compatible storage · magic-link, invite-only auth · PWA later · Leaflet/OSM later · Laravel notifications for mail · laravel-factory + HCF acceptance specs · local dev on ddev.
