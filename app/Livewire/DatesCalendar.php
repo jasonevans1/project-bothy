@@ -14,6 +14,10 @@ class DatesCalendar extends Component
     #[Locked]
     public Trip $trip;
 
+    /** Where it is: 'home', 'dates' or 'form'. Decides what goes around the month. */
+    #[Locked]
+    public string $page = 'home';
+
     /** First day of the month on show. */
     #[Locked]
     public string $month = '';
@@ -24,7 +28,8 @@ class DatesCalendar extends Component
 
         $today = $this->trip->today()->toDateString();
         $start = $this->trip->starts_on?->toDateString() ?? $today;
-        $this->month = CarbonImmutable::parse(max($start, $today))->startOfMonth()->toDateString();
+        // The home follows a trip that is under way; the Dates pages always open on its first month.
+        $this->month = CarbonImmutable::parse($this->page === 'home' ? max($start, $today) : $start)->startOfMonth()->toDateString();
     }
 
     public function previousMonth(): void
@@ -51,7 +56,7 @@ class DatesCalendar extends Component
                 ->orderBy('date')
                 ->orderBy('id')
                 ->get(),
-            'nextDeadline' => $this->trip->events()
+            'nextDeadline' => $this->page !== 'home' ? null : $this->trip->events()
                 ->where('type', EventType::Deadline)
                 ->whereDate('date', '>=', $this->trip->today())
                 ->orderBy('date')

@@ -488,12 +488,12 @@ final class Traveller
             ->assertRedirect(route('trips.dates', $this->trip()));
     }
 
-    /** What this traveller sees on the Dates page. */
+    /** What this traveller sees on the Dates page, without the calendar beside the list. */
     public function datesPage(): Page
     {
         $html = test()->actingAs($this->user())->get(route('trips.dates', $this->trip()))->assertOk()->getContent();
 
-        return new Page((string) $html, $this->trip());
+        return new Page((string) preg_replace('#<aside\b.*?</aside>#s', '', (string) $html), $this->trip());
     }
 
     /** Set the trip's start and end dates (Y-m-d) on the trip settings page and save. */

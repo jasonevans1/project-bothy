@@ -100,11 +100,14 @@ class EventForm extends Component
 
     public function render(): View
     {
+        $type = EventType::tryFrom($this->type) ?? EventType::Personal;
+
         return view('livewire.event-form', [
             'types' => $this->organizes() ? EventType::cases() : [EventType::Personal],
             'ideas' => $this->trip->ideas()->orderBy('title')->get(),
             // A time typed here is read in this zone; it depends on the date and type.
-            'timezone' => $this->trip->eventTimezone($this->date, EventType::tryFrom($this->type) ?? EventType::Personal),
+            'timezone' => $this->trip->eventTimezone($this->date, $type),
+            'typeHint' => $type->hint(),
         ]);
     }
 

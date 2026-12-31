@@ -29,7 +29,7 @@ test('AC6: organizers can create, edit and delete events of any type with a titl
             ->set('time', '19:00')
             ->set('notes', 'Bring cash')
             ->set('ideaId', (string) $idea->id)
-            ->assertSee($type === EventType::Trip ? 'Time (Europe/London)' : 'Time (America/Chicago)')
+            ->assertSee($type === EventType::Trip ? 'In Europe/London time' : 'In America/Chicago time')
             ->call('save')
             ->assertHasNoErrors()
             ->assertRedirect(route('trips.dates', $this->trip));
@@ -117,9 +117,9 @@ it("shows a timed event's time in the event's timezone when editing", function (
 
     ($this->form)($this->organizer, $event)
         ->assertSet('time', '09:30')
-        ->assertSee('Time (Europe/London)')
+        ->assertSee('In Europe/London time')
         ->set('date', '2028-06-15')
-        ->assertSee('Time (America/Chicago)');
+        ->assertSee('In America/Chicago time');
 });
 
 it('refuses to edit or delete a trip-date event that the settings page owns', function () {
@@ -170,4 +170,25 @@ it('adds the deadline activity when an organizer creates a deadline through the 
         ->assertHasNoErrors();
 
     $this->assertDatabaseHas('activities', ['type' => ActivityType::DeadlineAdded->value, 'member_id' => $this->organizer->id]);
+});
+
+it('titles the page for a new or existing date, offers a way back and marks the optional fields', function () {
+    $event = Event::factory()->for($this->trip)->create(['created_by' => $this->organizer->id]);
+
+    ($this->form)($this->organizer)
+        ->assertSeeInOrder(['New date', 'Title', 'Date', 'Time', 'Optional', 'Type', 'Linked idea', 'Optional', 'None', 'Notes', 'Optional', 'Shown under this date on the Dates page.', 'Save', 'Cancel'])
+        ->assertSeeHtml('href="'.route('trips.dates', $this->trip).'"')
+        ->assertDontSee('Delete');
+
+    ($this->form)($this->organizer, $event)->assertSee('Edit date')->assertDontSee('New date');
+});
+
+it('explains the chosen type under the Type field', function () {
+    $form = ($this->form)($this->organizer)->assertSee(EventType::Deadline->hint());
+
+    foreach (EventType::cases() as $type) {
+        $form->set('type', $type->value)->assertSee($type->hint());
+    }
+
+    $form->assertDontSee(EventType::Deadline->hint());
 });

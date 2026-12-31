@@ -17,6 +17,7 @@ Everyone knows what has to happen, by when, and who owns it. (Beyond the small c
 - **AC7.** Any member can create, edit and delete their own `personal` events, which they own. Personal events are visible to the whole trip and show the owner. Other event types are trip-wide and organizer-only.
 - **AC8.** The **Dates** page lists upcoming events in date order, grouped by month, followed by past events (collapsed).
 - **AC9.** Each event shows "in N days", "today" or "N days ago", counted from today in the current timezone (see Notes).
+- **AC15.** The Dates page shows each event's notes (as plain text, with line breaks) and a month calendar opening on the trip's first month, or this month if it has no dates. Trip starts and Trip ends point to the trip settings instead of being editable.
 - **AC10.** Setting the trip's start and end dates on the trip settings page creates or updates the `trip`-type events for them, and clearing the dates removes them. Other `trip` events (such as the golf block) are never touched.
 
 ### Reminders (minimal for Phase 1)
