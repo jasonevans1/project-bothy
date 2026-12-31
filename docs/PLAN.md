@@ -36,7 +36,7 @@ members          id, trip_id, user_id, role (organizer|member), color, reminders
 users            id, name, email
 invites          id, trip_id, name, email, token_hash, expires_at, accepted_at, invited_by
 login_tokens     id, user_id, token_hash, expires_at, used_at
-status_blocks    id, trip_id, title, status, note, position
+status_blocks    id, trip_id, title, status, note, position, owner_member_id?
 activities       id, trip_id, member_id, type, subject_type/id, meta(json), created_at
 
 ideas            id, trip_id, created_by, category, title, url, description, image_path,
@@ -47,7 +47,7 @@ comments         id, idea_id, member_id, body
 
 events           id, trip_id, created_by, owner_member_id?, type, title, date, starts_at? (UTC, timed events only),
                  notes, idea_id?, system_key? (trip_start|trip_end)   [unique trip+system_key]
-todos            id, trip_id, created_by, assignee_id?, title, notes, due_on, done_at, done_by, idea_id?
+todos            id, trip_id, created_by, assignee_id?, title, notes, due_on, done_at, done_by, idea_id?, status_block_id?
 
 -- Later: members.home_airport, trips.cover_image, ideas.lat/lng
 -- Phase 2

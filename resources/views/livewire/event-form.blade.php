@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto max-w-280 space-y-6">
     <flux:heading size="xl">{{ $event ? __('Edit date') : __('New date') }}</flux:heading>
 
     <form wire:submit="save" class="space-y-4">

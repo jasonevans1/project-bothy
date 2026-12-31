@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\RemoveMember;
 use App\Enums\BlockStatus;
 use App\Livewire\StatusBlocks;
 use App\Models\Member;
@@ -20,6 +21,7 @@ test('AC5: only organizers can add, edit, reorder or delete status blocks', func
     foreach (['edit', 'moveUp', 'moveDown', 'delete'] as $action) {
         $component()->call($action, $block->id)->assertForbidden();
     }
+    $component()->call('sort', $block->id, 0)->assertForbidden();
 
     expect($trip->statusBlocks()->count())->toBe(1);
 });
@@ -186,7 +188,7 @@ it('keeps the switch available when every item is done', function () {
         ->set('showDone', true)->assertDontSee('Everything here is done.');
 });
 
-it('shows move buttons on each item to organizers but not to members', function () {
+it('offers dragging and moves on each item to organizers but not to members', function () {
     $trip = Trip::factory()->create();
     StatusBlock::factory()->for($trip)->create(['title' => 'Flights']);
     StatusBlock::factory()->for($trip)->create(['title' => 'Hotel']);
@@ -197,9 +199,9 @@ it('shows move buttons on each item to organizers but not to members', function 
     foreach (['Flights', 'Hotel'] as $title) {
         $component->assertSeeHtml("aria-label=\"Move {$title} up\"")->assertSeeHtml("aria-label=\"Move {$title} down\"");
     }
-    $component->assertDontSee('>Move up<', false);
+    $component->assertSeeHtml('wire:sort="sort"');
 
-    Livewire::actingAs($member)->test(StatusBlocks::class, ['trip' => $trip])->assertDontSeeHtml('aria-label="Move ');
+    Livewire::actingAs($member)->test(StatusBlocks::class, ['trip' => $trip])->assertDontSeeHtml('aria-label="Move ')->assertDontSeeHtml('wire:sort');
 });
 
 it('disables moving the first visible item up and the last visible item down', function () {
@@ -268,4 +270,43 @@ it('wires each move button to its own item and direction, and the switch to show
     }
 
     expect($page->querySelector('ui-switch')?->getAttribute('wire:model.live'))->toBe('showDone');
+});
+
+it('drops an item at a new place, leaving hidden done items where they are', function () {
+    $trip = Trip::factory()->create();
+    $user = Member::factory()->organizer()->for($trip)->create()->user;
+    $a = StatusBlock::factory()->for($trip)->create(['title' => 'A']);
+    foreach (['Done' => BlockStatus::Done, 'B' => BlockStatus::NotStarted, 'C' => BlockStatus::NotStarted] as $title => $status) {
+        StatusBlock::factory()->for($trip)->create(['title' => $title, 'status' => $status]);
+    }
+
+    Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip])->call('sort', $a->id, 2);
+
+    expect($trip->statusBlocks()->orderBy('position')->pluck('title')->all())->toBe(['B', 'Done', 'C', 'A']);
+});
+
+it('sets an owner from the trip only, and clears them when they are removed', function () {
+    $trip = Trip::factory()->create();
+    $user = Member::factory()->organizer()->for($trip)->create()->user;
+    $sarah = Member::factory()->for($trip)->create();
+    $block = StatusBlock::factory()->for($trip)->create();
+    $component = Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip])->assertSee('Unassigned');
+
+    $component->call('edit', $block->id)->set('ownerId', (string) Member::factory()->create()->id)->call('save')->assertHasErrors('ownerId');
+    $component->set('ownerId', (string) $sarah->id)->call('save')->assertHasNoErrors();
+    expect($block->fresh()->owner_member_id)->toBe($sarah->id);
+
+    app(RemoveMember::class)->handle($sarah);
+    expect($block->fresh()->owner_member_id)->toBeNull();
+});
+
+it('sums up progress across every item, hidden ones included', function () {
+    $trip = Trip::factory()->create();
+    $user = Member::factory()->for($trip)->create()->user;
+    foreach ([BlockStatus::Done, BlockStatus::InProgress, BlockStatus::UnderReview, BlockStatus::NotStarted] as $status) {
+        StatusBlock::factory()->for($trip)->create(['status' => $status]);
+    }
+
+    Livewire::actingAs($user)->test(StatusBlocks::class, ['trip' => $trip])
+        ->assertSee('1 of 4 done')->assertSee('1 in progress, 1 under review, 1 not started');
 });

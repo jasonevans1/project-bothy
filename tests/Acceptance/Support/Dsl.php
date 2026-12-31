@@ -27,6 +27,7 @@ use App\Models\Trip;
 use App\Models\User;
 use App\Support\SafeFetch;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -552,7 +553,20 @@ class Page
 }
 
 /** The trip home as one traveller sees it. */
-final class TripHome extends Page {}
+final class TripHome extends Page
+{
+    /** Only the part of the home under this heading. */
+    public function section(string $heading): self
+    {
+        foreach (HTMLDocument::createFromString($this->html, LIBXML_NOERROR)->querySelectorAll('section') as $section) {
+            if (str_starts_with(trim((string) $section->querySelector('h2')?->textContent), $heading)) {
+                return new self($section->innerHTML, $this->trip);
+            }
+        }
+
+        throw new LogicException("The trip home has no \"{$heading}\" section.");
+    }
+}
 
 /*
  * --- The web, as the app sees it in a scenario (link-preview plan) ---------------

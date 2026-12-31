@@ -3,6 +3,7 @@
 use App\Livewire\TodoForm;
 use App\Models\Idea;
 use App\Models\Member;
+use App\Models\StatusBlock;
 use App\Models\Todo;
 use Livewire\Livewire;
 
@@ -144,4 +145,16 @@ it('does not offer or accept a deleted idea', function () {
         ->set('ideaId', (string) $deleted->id)
         ->call('save')
         ->assertHasErrors('ideaId');
+});
+
+it('links a to-do to a planning item of the same trip', function () {
+    $block = StatusBlock::factory()->for($this->trip)->create(['title' => 'Flights']);
+
+    ($this->form)($this->member)->assertSee('Flights')->set('title', 'Compare fares')
+        ->set('blockId', (string) StatusBlock::factory()->create()->id)->call('save')->assertHasErrors('blockId')
+        ->set('blockId', (string) $block->id)->call('save')->assertHasNoErrors();
+
+    $todo = $this->trip->todos()->sole();
+    expect($todo->status_block_id)->toBe($block->id);
+    ($this->form)($this->member, $todo)->assertSet('blockId', (string) $block->id);
 });

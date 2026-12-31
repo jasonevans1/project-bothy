@@ -29,6 +29,8 @@ class TodoForm extends Component
 
     public string $ideaId = '';
 
+    public string $blockId = '';
+
     public function mount(): void
     {
         $this->authorizeSave();
@@ -39,6 +41,7 @@ class TodoForm extends Component
             $this->assigneeId = (string) $todo->assignee_id;
             $this->dueOn = $todo->due_on?->toDateString() ?? '';
             $this->ideaId = (string) $todo->idea?->id;
+            $this->blockId = (string) $todo->status_block_id;
         } else {
             $this->ideaId = (string) $this->trip->ideas()->find(request()->integer('idea'))?->id;
         }
@@ -59,6 +62,7 @@ class TodoForm extends Component
             'assigneeId' => ['nullable', ...$assigneeRules],
             'dueOn' => ['nullable', 'date_format:Y-m-d'],
             'ideaId' => ['nullable', Rule::exists('ideas', 'id')->where('trip_id', $this->trip->id)->whereNull('deleted_at')],
+            'blockId' => ['nullable', Rule::exists('status_blocks', 'id')->where('trip_id', $this->trip->id)],
         ]);
 
         $by = auth()->user()?->memberIn($this->trip->id) ?? abort(403);
@@ -69,6 +73,7 @@ class TodoForm extends Component
             'assignee_id' => $this->assigneeId === '' ? null : (int) $this->assigneeId,
             'due_on' => $this->dueOn === '' ? null : $this->dueOn,
             'idea_id' => $this->ideaId === '' ? null : (int) $this->ideaId,
+            'status_block_id' => $this->blockId === '' ? null : (int) $this->blockId,
         ], $this->todo);
 
         $this->redirectRoute('trips.todos', $this->trip);
@@ -95,6 +100,7 @@ class TodoForm extends Component
         return view('livewire.todo-form', [
             'members' => $members->sortBy('user.name'),
             'ideas' => $this->trip->ideas()->orderBy('title')->get(),
+            'blocks' => $this->trip->statusBlocks()->orderBy('position')->orderBy('id')->get(),
         ]);
     }
 

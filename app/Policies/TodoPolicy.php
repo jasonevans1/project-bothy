@@ -24,6 +24,12 @@ class TodoPolicy
         return $this->view($user, $todo);
     }
 
+    /** Take on a to-do nobody has. */
+    public function claim(User $user, Todo $todo): bool
+    {
+        return $this->view($user, $todo);
+    }
+
     public function update(User $user, Todo $todo): bool
     {
         $member = $user->memberIn($todo->trip_id);

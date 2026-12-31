@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-6">
+<div class="mx-auto max-w-280 space-y-6">
     <flux:heading size="xl">{{ $todo ? __('Edit to-do') : __('New to-do') }}</flux:heading>
 
     <form wire:submit="save" class="space-y-4">
@@ -20,6 +20,15 @@
                 <flux:select.option value="{{ $idea->id }}">{{ $idea->title }}</flux:select.option>
             @endforeach
         </flux:select>
+
+        @if ($blocks->isNotEmpty())
+            <flux:select wire:model="blockId" :label="__('Planning item')">
+                <flux:select.option value="">{{ __('No planning item') }}</flux:select.option>
+                @foreach ($blocks as $block)
+                    <flux:select.option value="{{ $block->id }}">{{ $block->title }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        @endif
 
         <flux:button type="submit" variant="primary" class="min-h-11">{{ __('Save') }}</flux:button>
     </form>

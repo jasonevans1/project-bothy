@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl space-y-4">
+<div class="mx-auto max-w-280 space-y-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
         <flux:heading size="xl">{{ __('To-dos') }}</flux:heading>
         <flux:button variant="primary" class="min-h-11" :href="route('trips.todos.create', $trip)">{{ __('Add to-do') }}</flux:button>
