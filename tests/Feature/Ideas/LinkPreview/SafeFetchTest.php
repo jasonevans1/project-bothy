@@ -1,8 +1,11 @@
 <?php
 
 use App\Support\SafeFetch;
+use GuzzleHttp\TransferStats;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+
+require_once __DIR__.'/fake_dns.php';
 
 test('it fetches a public http or https page and returns its final url, media type and body', function (string $url) {
     Http::fake(['*' => Http::response('<p>hi</p>', 200, ['Content-Type' => 'Text/HTML; charset=UTF-8'])]);
@@ -176,3 +179,118 @@ test('it returns null for error pages, so a dead link is never previewed', funct
 
     expect((new SafeFetch(fn (string $host): array => ['93.184.216.34']))->get('https://example.com/gone', 1000))->toBeNull();
 })->with([204, 304, 404, 410, 500, 503]);
+
+test('it follows every redirect status, and no other status that happens to carry a Location', function (int $status, bool $followed) {
+    Http::fake([
+        'http://example.com/start' => Http::response('', $status, ['Location' => '/end']),
+        'http://example.com/end' => Http::response('done'),
+    ]);
+
+    $result = (new SafeFetch(fn (string $host): array => ['93.184.216.34']))->get('http://example.com/start', 1000);
+
+    expect($result['body'] ?? null)->toBe($followed ? 'done' : null);
+})->with([
+    [300, false], [301, true], [302, true], [303, true], [304, false],
+    [306, false], [307, true], [308, true], [309, false],
+]);
+
+test('it reads the scheme, encoding and media type leniently, and ignores an unreadable Content-Length', function () {
+    Http::fake(['*' => Http::response('ok', 200, [
+        'Content-Type' => 'Text/HTML ; charset=UTF-8',
+        'Content-Encoding' => 'Identity',
+        'Content-Length' => 'abc',
+    ])]);
+
+    $result = (new SafeFetch(fn (string $host): array => ['93.184.216.34']))->get('HTTP://example.com/', 1000);
+
+    expect($result)->toMatchArray(['type' => 'text/html', 'body' => 'ok']);
+});
+
+test('it fetches public IP literals without a lookup or a pin', function (string $url) {
+    $options = [];
+    Http::fake(function (Request $request, array $seen) use (&$options) {
+        $options = $seen;
+
+        return Http::response('ok');
+    });
+    $fetch = new SafeFetch(fn (string $host): array => throw new RuntimeException('no lookup expected'));
+
+    expect($fetch->get($url, 1000))->not->toBeNull()
+        ->and($options['curl'])->toBe([]);
+})->with(['http://93.184.216.34/', 'https://[2606:4700:4700::1111]/', 'https://[2606:4700:4700::]/']);
+
+test('it judges an IPv4-mapped address by the IPv4 address inside it', function () {
+    Http::fake(['*' => Http::response('ok')]);
+
+    expect((new SafeFetch(fn (string $host): array => ['::ffff:93.184.216.34']))->get('http://example.com/', 1000))
+        ->not->toBeNull();
+});
+
+test('it refuses mapped multicast and IPv4-compatible addresses', function (string $ip) {
+    Http::fake(['*' => Http::response('secret')]);
+
+    expect((new SafeFetch(fn (string $host): array => [$ip]))->get('http://example.com/', 1000))->toBeNull();
+    Http::assertNothingSent();
+})->with(['::ffff:224.0.0.1', '::5db8:d822']);
+
+test('it does not even look the host up once the budget is spent', function () {
+    $lookups = 0;
+    $fetch = new SafeFetch(function (string $host) use (&$lookups): array {
+        $lookups++;
+
+        return ['93.184.216.34'];
+    }, budget: 0.0);
+
+    expect($fetch->get('http://example.com/', 1000))->toBeNull()
+        ->and($lookups)->toBe(0);
+});
+
+test('it still makes the request when well under a second of budget is left', function () {
+    Http::fake(['*' => Http::response('ok')]);
+
+    expect((new SafeFetch(fn (string $host): array => ['93.184.216.34'], budget: 0.8))->get('http://example.com/', 1000))
+        ->not->toBeNull();
+});
+
+test('it discards a response from any address other than the one it checked', function (string $connected, bool $accepted) {
+    Http::fake(['*' => Http::response('ok')]);
+    // Laravel hands the transfer stats to this callback and keeps what it returns.
+    Http::globalOptions(['on_stats' => fn (TransferStats $stats): TransferStats => new TransferStats(
+        $stats->getRequest(),
+        $stats->getResponse(),
+        handlerStats: ['primary_ip' => $connected],
+    )]);
+
+    $result = (new SafeFetch(fn (string $host): array => ['93.184.216.34']))->get('http://example.com/', 1000);
+
+    expect($result !== null)->toBe($accepted);
+})->with([
+    'the checked address' => ['93.184.216.34', true],
+    'another address' => ['10.0.0.5', false],
+]);
+
+test('without an injected resolver it connects to the address in the DNS records', function (array $records, string $pin) {
+    $GLOBALS['safeFetchDnsRecords'] = $records;
+    $options = [];
+    Http::fake(function (Request $request, array $seen) use (&$options) {
+        $options = $seen;
+
+        return Http::response('ok');
+    });
+
+    try {
+        expect((new SafeFetch)->get('http://example.com/', 1000))->not->toBeNull()
+            ->and($options['curl'][CURLOPT_RESOLVE])->toBe([$pin]);
+    } finally {
+        unset($GLOBALS['safeFetchDnsRecords']);
+    }
+})->with([
+    'A record, after one with no address' => [
+        [['type' => 'A'], ['type' => 'A', 'ip' => '93.184.216.34']],
+        'example.com:80:93.184.216.34',
+    ],
+    'AAAA record' => [
+        [['type' => 'AAAA', 'ipv6' => '2606:4700:4700::1111']],
+        'example.com:80:[2606:4700:4700::1111]',
+    ],
+]);
